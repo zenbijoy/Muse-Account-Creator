@@ -163,17 +163,19 @@ test("readLocations: reads a real directory, [] when missing", () => {
   assert.deepEqual(readLocations(path.join(os.tmpdir(), "no-such-dir-" + Date.now())), []);
 });
 
-// The real downloaded set (78 files, gitignored — present on the laptop
-// and in this workspace, absent on a fresh checkout). Skipped when the
-// folder is not there, so a clean clone still passes.
+// The real downloaded set (78 Surfshark files, gitignored — present on the
+// original laptop, absent on ProtonVPN / fresh checkouts). Skipped when the
+// folder does not hold that exact 78-file Surfshark set.
 const REAL_OVPN_DIR = path.join(__dirname, "..", "config", "ovpn");
-const HAS_REAL_OVPN =
-  fs.existsSync(REAL_OVPN_DIR) &&
-  fs.readdirSync(REAL_OVPN_DIR).some((n) => n.endsWith(".ovpn"));
+const REAL_OVPN_FILES = fs.existsSync(REAL_OVPN_DIR)
+  ? fs.readdirSync(REAL_OVPN_DIR).filter((n) => n.endsWith(".ovpn"))
+  : [];
+const HAS_REAL_SURFSHARK_SET =
+  REAL_OVPN_FILES.length === 78 && REAL_OVPN_FILES.some((n) => /surfshark/i.test(n));
 
 test(
   "readLocations: real config/ovpn folder — 78 files, 39 cities, all 7 countries",
-  { skip: !HAS_REAL_OVPN },
+  { skip: !HAS_REAL_SURFSHARK_SET },
   () => {
     const list = readLocations(REAL_OVPN_DIR);
     assert.equal(list.length, 39);

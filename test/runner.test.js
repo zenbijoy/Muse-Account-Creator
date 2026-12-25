@@ -20,7 +20,14 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "creator-runner-"));
 process.env.CREATE_GAP_MIN_MS = "5";
 process.env.CREATE_GAP_MAX_MS = "10";
 process.env.CREATOR_RESULTS_FILE = path.join(tmpDir, "results.json");
+process.env.CREATOR_GMAIL_POOL_FILE = path.join(tmpDir, "gmail-pool.json");
+process.env.CREATOR_INVITE_POOL_FILE = path.join(tmpDir, "invite-pool.json");
 process.env.OVPN_DIR = path.join(tmpDir, "ovpn"); // empty — no real VPN
+// Isolate the Gmail token dir so the seeded legacy token does not
+// leak from the real config/ (the getStatus test expects creator:
+// false when the pool is empty and no token is configured).
+process.env.GMAIL_CONFIG_DIR = path.join(tmpDir, "gmail-config");
+fs.mkdirSync(path.join(tmpDir, "gmail-config"), { recursive: true });
 process.env.CREATOR_GMAIL = "your-creation@gmail.com"; // the creation Gmail every account signs up with
 // A sample email.txt for the getStatus/emailList tests.
 const emailListFile = path.join(tmpDir, "email.txt");
@@ -75,12 +82,15 @@ test("getStatus reports the email.txt list and the OTP inbox", () => {
   assert.equal(status.creatorGmail, CREATOR_GMAIL, "the creation Gmail comes from CREATOR_GMAIL");
   assert.equal(runner.creatorGmail(), CREATOR_GMAIL, "creatorGmail() reads CREATOR_GMAIL");
   const savedGmail = process.env.CREATOR_GMAIL;
+  const savedPool = process.env.CREATOR_GMAIL_POOL_FILE;
   delete process.env.CREATOR_GMAIL;
+  process.env.CREATOR_GMAIL_POOL_FILE = path.join(tmpDir, "gmail-pool-empty-1.json");
   try {
     assert.equal(runner.creatorGmail(), "", "no CREATOR_GMAIL means no default creation Gmail");
     assert.equal(runner.getStatus().creatorGmail, "", "status reports an empty creation Gmail when unset");
   } finally {
     if (savedGmail !== undefined) process.env.CREATOR_GMAIL = savedGmail;
+    if (savedPool !== undefined) process.env.CREATOR_GMAIL_POOL_FILE = savedPool;
   }
   assert.ok(!("gmailVariants" in status), "no variants pool in status — the creation Gmail IS the signup identity");
   process.env.FORWARD_GMAIL = "your-otp-inbox@gmail.com";
@@ -90,12 +100,14 @@ test("getStatus reports the email.txt list and the OTP inbox", () => {
     delete process.env.FORWARD_GMAIL;
   }
   process.env.CREATOR_GMAIL = "other-creator@gmail.com";
+  process.env.CREATOR_GMAIL_POOL_FILE = path.join(tmpDir, "gmail-pool-other.json");
   try {
     assert.equal(runner.getStatus().creatorGmail, "other-creator@gmail.com", "CREATOR_GMAIL overrides the creation Gmail");
     assert.equal(runner.creatorGmail(), "other-creator@gmail.com");
   } finally {
     // Restore the file-level value — later tests start runs with it.
     process.env.CREATOR_GMAIL = CREATOR_GMAIL;
+    if (savedPool !== undefined) process.env.CREATOR_GMAIL_POOL_FILE = savedPool;
   }
 });
 
@@ -201,7 +213,9 @@ test("start returns false for an empty mail list", () => {
 
 test("start refuses to run without CREATOR_GMAIL — there is no default creation Gmail", () => {
   const savedGmail = process.env.CREATOR_GMAIL;
+  const savedPool = process.env.CREATOR_GMAIL_POOL_FILE;
   delete process.env.CREATOR_GMAIL;
+  process.env.CREATOR_GMAIL_POOL_FILE = path.join(tmpDir, "gmail-pool-empty-2.json");
   try {
     const runner = new Runner({
       createFn: async () => ({}),
@@ -215,6 +229,7 @@ test("start refuses to run without CREATOR_GMAIL — there is no default creatio
     );
   } finally {
     if (savedGmail !== undefined) process.env.CREATOR_GMAIL = savedGmail;
+    if (savedPool !== undefined) process.env.CREATOR_GMAIL_POOL_FILE = savedPool;
   }
 });
 

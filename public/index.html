@@ -3,291 +3,1500 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>HM Muse Account Creator</title>
+<title>Muse Account Creator — PC App</title>
+<link rel="icon" type="image/x-icon" href="/icon.ico">
+<link rel="apple-touch-icon" href="/icon.png">
 <style>
-  /* Hanzla brand design system: black background, white text,
-     teal-green accent. One type stack, one mono stack, consistent
-     spacing (4/8/12/16/24/32), radii (8/12/16). No external
-     downloads — this page runs offline on localhost. */
   :root {
-    --bg: #000;
-    --surface: #0b0b0b;
-    --surface-2: #111;
-    --border: #1f1f1f;
-    --border-strong: #333;
-    --text: #fff;
-    --text-secondary: #a1a1a1;
-    --text-tertiary: #666;
-    --accent: #2dd4bf;
-    --accent-dim: rgba(45, 212, 191, 0.12);
-    --success: #22c55e;
-    --error: #ef4444;
-    --warning: #f59e0b;
-    --radius: 8px;
-    --radius-lg: 12px;
-    --radius-xl: 16px;
-    --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-    --font-mono: ui-monospace, "SF Mono", "Cascadia Mono", Menlo, Consolas, monospace;
+    --bg: #faf8f5;
+    --surface: #ffffff;
+    --surface-2: #f4f7fc;
+    --surface-3: #eef2f9;
+    --warm: #fff5ec;
+    --border: #e6eaf2;
+    --border-strong: #c8d3e6;
+    --text: #1e293b;
+    --text-2: #526079;
+    --text-3: #7f8ea8;
+    --accent: #2563eb;
+    --accent-2: #3b82f6;
+    --accent-grad: linear-gradient(135deg, #2563eb 0%, #3b82f6 55%, #60a5fa 100%);
+    --accent-hover: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+    --accent-dim: rgba(37, 99, 235, 0.1);
+    --peach: #ea580c;
+    --peach-dim: rgba(249, 115, 22, 0.12);
+    --success: #16a34a;
+    --success-dim: #ecfdf5;
+    --warning: #b45309;
+    --warning-dim: #fffbeb;
+    --error: #dc2626;
+    --error-dim: #fef2f2;
+    --shadow-sm: 0 2px 10px rgba(30, 41, 59, 0.05);
+    --shadow-md: 0 10px 26px rgba(30, 41, 59, 0.08);
+    --shadow-glow: 0 6px 18px rgba(37, 99, 235, 0.24);
+    --r: 12px;
+    --r-lg: 18px;
+    --sans: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, Roboto, Arial, sans-serif;
+    --mono: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
   }
+
+  @keyframes floatSoft {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-5px); }
+  }
+  @keyframes fadeLift {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes softPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35); }
+    50% { box-shadow: 0 0 0 6px rgba(37, 99, 235, 0); }
+  }
+  @keyframes shimmer {
+    0% { background-position: 0% 50%; }
+    100% { background-position: 200% 50%; }
+  }
+
   * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
-  body { margin: 0; background: var(--bg); color: var(--text); font-family: var(--font-sans); font-size: 14px; line-height: 1.6; -webkit-font-smoothing: antialiased; }
-  a { color: inherit; }
-  code { font-family: var(--font-mono); font-size: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 4px; padding: 1px 5px; }
+  body {
+    margin: 0;
+    background:
+      radial-gradient(circle at 0% 0%, rgba(254, 215, 170, 0.26), transparent 36%),
+      radial-gradient(circle at 100% 0%, rgba(191, 219, 254, 0.42), transparent 38%),
+      linear-gradient(180deg, #fcfaf7 0%, #f4f7fc 100%);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+  code { font-family: var(--mono); font-size: 12px; background: #eff6ff; border: 1px solid #dbeafe; color: #1d4ed8; border-radius: 6px; padding: 1px 6px; }
 
-  /* App shell: fixed sidebar + main content. */
-  .layout { display: flex; min-height: 100vh; }
-  .sidebar { width: 240px; flex: 0 0 240px; background: var(--surface); border-right: 1px solid var(--border); display: flex; flex-direction: column; position: sticky; top: 0; height: 100vh; }
-  .brand { padding: 20px 16px 16px; border-bottom: 1px solid var(--border); }
-  .brand .mark { width: 32px; height: 32px; border-radius: var(--radius); }
-  .brand h1 { font-size: 15px; font-weight: 600; margin: 12px 0 0; letter-spacing: -0.01em; }
-  .brand p { margin: 2px 0 0; font-size: 12px; color: var(--text-secondary); }
-  .nav { padding: 12px 8px; flex: 1; overflow-y: auto; }
-  .nav-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-tertiary); padding: 12px 8px 6px; }
-  .nav a { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: var(--radius); color: var(--text-secondary); text-decoration: none; font-size: 14px; line-height: 1.4; }
-  .nav a:hover { background: var(--surface-2); color: var(--text); }
-  .nav a.active { background: var(--surface-2); color: var(--text); font-weight: 500; }
-  .nav a .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--text-tertiary); flex: 0 0 6px; }
-  .nav a.active .dot { background: var(--accent); }
-  .sidebar-foot { padding: 16px; border-top: 1px solid var(--border); font-size: 12px; color: var(--text-secondary); }
-  .sidebar-foot .row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-  .side-run { display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: var(--text); }
-  .side-run .pulse { width: 8px; height: 8px; border-radius: 50%; background: var(--text-tertiary); }
-  .side-run.running .pulse { background: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  /* Full Light Desktop App Shell */
+  .layout { display: flex; height: 100vh; width: 100vw; }
+  .sidebar {
+    width: 248px; flex: 0 0 248px;
+    background: #ffffff;
+    border-right: 1px solid var(--border);
+    display: flex; flex-direction: column;
+    box-shadow: 2px 0 18px rgba(30, 41, 59, 0.03);
+  }
+  .brand { padding: 18px 16px; border-bottom: 1px solid var(--border); display: flex; align-items: center; gap: 12px; background: linear-gradient(180deg, #fff9f2, #ffffff); }
+  .brand .mark { width: 44px; height: 44px; flex: 0 0 44px; border-radius: 13px; object-fit: cover; border: 2px solid #fff; box-shadow: 0 4px 12px rgba(37, 99, 235, 0.16); transition: transform 0.25s ease; }
+  .brand:hover .mark { transform: scale(1.06) rotate(-2deg); }
+  .brand-title { font-size: 15px; font-weight: 800; letter-spacing: -0.02em; color: var(--text); line-height: 1.2; }
+  .brand-sub { font-size: 11px; color: var(--text-2); font-weight: 600; margin-top: 2px; }
 
-  .main { flex: 1; min-width: 0; }
-  .main-inner { max-width: 920px; margin: 0 auto; padding: 32px 32px 64px; }
-  .topbar h1 { font-size: 26px; font-weight: 600; letter-spacing: -0.02em; margin: 0; }
-  .topbar .sub { color: var(--text-secondary); margin: 4px 0 0; max-width: 640px; }
-  section { margin-top: 32px; scroll-margin-top: 16px; }
-  section > h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; }
-  section > .sub { color: var(--text-secondary); font-size: 13px; margin: 0 0 16px; }
+  .nav { flex: 1; padding: 12px 10px; overflow-y: auto; display: flex; flex-direction: column; gap: 3px; }
+  .nav-group { font-size: 10.5px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.09em; color: var(--text-3); padding: 12px 12px 4px; }
+  .nav button {
+    width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 9px 12px; border: 1px solid transparent; border-radius: 11px;
+    background: transparent; color: var(--text-2); font: inherit; font-size: 13px; font-weight: 600;
+    cursor: pointer; text-align: left; transition: all 0.18s ease;
+  }
+  .nav button:hover { background: var(--surface-2); color: var(--accent); transform: translateX(2px); }
+  .nav button.active {
+    background: var(--accent-grad); color: #fff; border-color: transparent;
+    box-shadow: var(--shadow-glow); font-weight: 700; transform: none;
+  }
+  .nav-left { display: flex; align-items: center; gap: 9px; }
+  .nav-ico { width: 18px; text-align: center; font-size: 14px; }
+  .nav-badge { font-size: 11px; font-family: var(--mono); font-weight: 700; padding: 1px 7px; border-radius: 999px; background: var(--surface-2); color: var(--accent); border: 1px solid var(--border); }
+  .nav button.active .nav-badge { background: rgba(255, 255, 255, 0.24); color: #fff; border-color: rgba(255,255,255,0.35); }
 
-  .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
-  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 16px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
-  .card .label { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
-  .card .value { font-size: 26px; font-weight: 600; letter-spacing: -0.01em; margin-top: 4px; }
-  .card .hint { font-size: 12px; color: var(--text-secondary); margin-top: 2px; word-break: break-all; }
-  .ok { color: var(--success); } .bad { color: var(--error); }
-  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 20px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.4); }
-  .panel h2 { font-size: 15px; font-weight: 600; margin: 0 0 12px; }
-  .panel + .panel { margin-top: 12px; }
-  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
-  .grid-2 .panel + .panel { margin-top: 0; }
-  #log { background: #000; color: #ededed; border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 12px 14px; height: 480px; overflow-y: auto; font-family: var(--font-mono); font-size: 12px; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
-  #log .t { color: #888; }
+  .sidebar-foot { padding: 14px 16px; border-top: 1px solid var(--border); background: #f8fafc; font-size: 12px; color: var(--text-2); display: flex; flex-direction: column; gap: 8px; }
+  .foot-row { display: flex; align-items: center; justify-content: space-between; font-weight: 600; }
+  .side-run { display: inline-flex; align-items: center; gap: 6px; font-weight: 700; color: var(--text); }
+  .pulse { width: 9px; height: 9px; border-radius: 50%; background: #cbd5e1; }
+  .side-run.running .pulse { background: var(--accent); animation: softPulse 1.8s infinite; }
 
-  label { display: block; font-size: 13px; color: var(--text-secondary); margin: 12px 0 4px; }
-  input[type=text], input[type=email], input[type=number], textarea { width: 100%; height: 36px; padding: 0 12px; border: 1px solid var(--border); border-radius: var(--radius); font: inherit; background: var(--surface-2); color: var(--text); }
-  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
-  .row { display: flex; gap: 12px; flex-wrap: wrap; align-items: end; }
-  .row > div { flex: 1; min-width: 140px; }
-  button { height: 36px; padding: 0 16px; border-radius: var(--radius); font: inherit; font-size: 14px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); }
-  button:hover { border-color: var(--border-strong); }
-  button.primary { background: var(--accent); color: #000; border-color: var(--accent); }
-  button.primary:hover { background: #5eead4; border-color: #5eead4; }
-  button.danger { color: var(--error); border-color: var(--error); background: transparent; }
-  button.danger:hover { background: rgba(239, 68, 68, 0.1); }
-  button:disabled { opacity: 0.4; cursor: not-allowed; }
-  .btnrow { display: flex; gap: 10px; margin-top: 16px; flex-wrap: wrap; }
-  .err { color: var(--error); font-size: 13px; min-height: 1.4em; margin-top: 8px; }
-  .note { font-size: 12px; color: var(--text-secondary); margin-top: 10px; }
+  /* Main Area */
+  .main { flex: 1; min-width: 0; display: flex; flex-direction: column; height: 100vh; }
+  .topbar {
+    height: 64px; flex: 0 0 64px;
+    background: rgba(255, 255, 255, 0.92);
+    border-bottom: 1px solid var(--border);
+    padding: 0 26px; display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  }
+  .topbar-left { display: flex; align-items: center; gap: 12px; min-width: 0; }
+  .topbar h1 { font-size: 18px; font-weight: 800; margin: 0; white-space: nowrap; letter-spacing: -0.02em; color: var(--text); }
+  .status-pill { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
+  .status-pill.running { background: #eff6ff; border-color: #bfdbfe; color: #1d4ed8; }
+  .status-pill.paused { background: var(--warning-dim); border-color: #fde68a; color: var(--warning); }
+  .topbar-actions { display: flex; align-items: center; gap: 9px; flex-shrink: 0; }
+
+  .content { flex: 1; overflow-y: auto; padding: 22px 26px 46px; }
+  .tab-pane { display: none; max-width: 1120px; margin: 0 auto; }
+  .tab-pane.active { display: block; animation: fadeLift 0.28s ease; }
+
+  /* Cozy Working-Mascot Hero Banner */
+  .hero {
+    display: grid; grid-template-columns: 1.25fr 0.95fr; gap: 18px; align-items: center;
+    padding: 0 0 0 26px; margin-bottom: 16px; border-radius: 22px;
+    background: linear-gradient(125deg, #fff8f1 0%, #ffffff 55%, #eef4ff 100%);
+    border: 1px solid var(--border);
+    box-shadow: var(--shadow-md);
+    overflow: hidden; min-height: 178px;
+  }
+  .hero-copy { padding: 22px 0; }
+  .hero-eyebrow { display: inline-flex; align-items: center; gap: 6px; padding: 4px 11px; border-radius: 999px; background: var(--peach-dim); color: var(--peach); font-size: 11.5px; font-weight: 800; margin-bottom: 10px; }
+  .hero-title { font-size: 22px; font-weight: 800; margin: 0; letter-spacing: -0.025em; color: var(--text); }
+  .hero-sub { font-size: 13px; color: var(--text-2); margin: 7px 0 0; font-weight: 500; max-width: 500px; line-height: 1.55; }
+  .hero-art-wrap { position: relative; height: 100%; min-height: 178px; display: flex; align-items: flex-end; justify-content: flex-end; overflow: hidden; }
+  .hero-art { width: 100%; height: 100%; min-height: 178px; object-fit: cover; object-position: center 22%; animation: floatSoft 5s ease-in-out infinite; }
+  .hero-badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 14px; padding: 6px 13px; border-radius: 999px; background: #eff6ff; border: 1px solid #bfdbfe; color: #1d4ed8; font-weight: 700; font-size: 12px; }
+
+  /* Security Mascot Mini Banner */
+  .lock-banner {
+    display: flex; align-items: center; justify-content: space-between; gap: 16px;
+    padding: 12px 18px; margin-bottom: 14px; border-radius: 16px;
+    background: linear-gradient(120deg, #eff6ff 0%, #f8fbff 60%, #e0ecff 100%);
+    border: 1px solid #dbeafe; box-shadow: var(--shadow-sm);
+  }
+  .lock-banner-left { display: flex; align-items: center; gap: 14px; }
+  .lock-art { width: 64px; height: 64px; border-radius: 14px; object-fit: cover; border: 2px solid #fff; box-shadow: 0 6px 16px rgba(37, 99, 235, 0.16); animation: floatSoft 3.8s ease-in-out infinite; }
+  .lock-title { font-size: 14px; font-weight: 800; color: #1e3a8a; }
+  .lock-sub { font-size: 12px; color: #475569; margin-top: 2px; }
+
+  /* Alerts */
+  .alert-bar { display: none; margin: 14px 26px 0; padding: 13px 18px; border-radius: 14px; border: 1.5px solid #f59e0b; background: #fffbeb; align-items: center; justify-content: space-between; gap: 12px; box-shadow: var(--shadow-sm); animation: fadeLift 0.25s ease; }
+  .alert-bar.otp { border-color: #3b82f6; background: #eff6ff; }
+  .alert-bar.show { display: flex; }
+  .alert-title { font-weight: 800; font-size: 13.5px; color: var(--text); }
+  .alert-desc { font-size: 12px; color: var(--text-2); margin-top: 2px; }
+
+  /* KPI Cards & Panels */
+  .kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; }
+  .kpi {
+    background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg);
+    padding: 15px 17px; box-shadow: var(--shadow-sm); transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+  }
+  .kpi:hover { transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: #bfdbfe; }
+  .kpi-label { font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-3); }
+  .kpi-val { font-size: 22px; font-weight: 800; margin-top: 5px; letter-spacing: -0.02em; color: var(--text); }
+  .kpi-sub { font-size: 11.5px; color: var(--text-2); margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+  .ok { color: var(--success); } .bad { color: var(--error); } .warn { color: var(--warning); } .teal { color: var(--accent); }
+
+  .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 19px; margin-top: 14px; box-shadow: var(--shadow-sm); }
+  .panel-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .panel-title { font-size: 15px; font-weight: 800; margin: 0; color: var(--text); }
+  .panel-sub { font-size: 12.5px; color: var(--text-2); margin: 2px 0 0; }
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+  .grid-2 > .panel { margin-top: 14px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 13px; }
+
+  /* Progress Bar */
+  .progress-wrap { margin-top: 12px; }
+  .progress-track { height: 11px; border-radius: 999px; background: #e8eef8; overflow: hidden; border: 1px solid #dbe4f3; }
+  .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #2563eb, #60a5fa, #34d399, #2563eb); background-size: 200% 100%; animation: shimmer 3s linear infinite; border-radius: 999px; transition: width 0.35s ease; }
+  .progress-meta { display: flex; justify-content: space-between; font-size: 12px; font-weight: 700; color: var(--text-2); margin-top: 7px; }
+
+  /* Checklist */
+  .checklist { display: grid; grid-template-columns: repeat(auto-fit, minmax(245px, 1fr)); gap: 10px; }
+  .chk-item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 12px 14px; border: 1.5px solid var(--border); border-radius: 13px;
+    background: #fcfdff; cursor: pointer; text-align: left; color: var(--text); font: inherit;
+    transition: all 0.16s ease;
+  }
+  .chk-item:hover { border-color: #93c5fd; background: #eff6ff; transform: translateY(-1px); box-shadow: var(--shadow-sm); }
+  .chk-item.done { border-color: #bbf7d0; background: #f0fdf4; }
+  .chk-dot { width: 11px; height: 11px; border-radius: 50%; flex: 0 0 11px; background: #f59e0b; box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.16); }
+  .chk-item.done .chk-dot { background: #16a34a; box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.16); }
+  .chk-name { font-size: 13px; font-weight: 700; }
+  .chk-detail { font-size: 11.5px; color: var(--text-2); }
+
+  /* Controls */
+  label { display: block; font-size: 12px; font-weight: 700; color: var(--text-2); margin: 10px 0 4px; }
+  input[type=text], input[type=email], input[type=number], input[type=password], select, textarea {
+    width: 100%; height: 38px; padding: 0 12px; border: 1.5px solid var(--border); border-radius: var(--r);
+    background: #ffffff; color: var(--text); font: inherit; font-size: 13px; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  textarea { height: 220px; padding: 11px; font-family: var(--mono); font-size: 12px; line-height: 1.55; resize: vertical; background: #f8fafc; }
+  input:focus, select:focus, textarea:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+  .row { display: flex; gap: 11px; flex-wrap: wrap; align-items: flex-end; }
+  .row > .grow { flex: 1; min-width: 140px; }
+
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    height: 36px; padding: 0 15px; border-radius: 11px; font: inherit; font-size: 12.5px; font-weight: 700;
+    cursor: pointer; border: 1.5px solid var(--border); background: #fff; color: var(--text);
+    text-decoration: none; white-space: nowrap; transition: all 0.16s ease;
+  }
+  .btn:hover { border-color: #93c5fd; background: #eff6ff; transform: translateY(-1px); }
+  .btn.primary { background: var(--accent-grad); border-color: transparent; color: #fff; box-shadow: var(--shadow-glow); }
+  .btn.primary:hover { background: var(--accent-hover); box-shadow: 0 8px 22px rgba(29, 78, 216, 0.32); }
+  .btn.danger { background: #fef2f2; border-color: #fecaca; color: var(--error); }
+  .btn.danger:hover { background: #fee2e2; }
+  .btn.sm { height: 29px; padding: 0 10px; font-size: 11.5px; border-radius: 9px; }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; box-shadow: none; }
+  .btnrow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+
   .checkrow { display: flex; gap: 8px; flex-wrap: wrap; }
-  .checkrow label { display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); cursor: pointer; font-size: 13px; color: var(--text); }
+  .checkrow label {
+    display: inline-flex; align-items: center; gap: 6px; margin: 0; padding: 7px 12px;
+    border: 1.5px solid var(--border); border-radius: 999px; background: #fff;
+    color: var(--text); font-size: 12.5px; font-weight: 700; cursor: pointer; transition: all 0.14s ease;
+  }
+  .checkrow label:hover { border-color: #93c5fd; background: #eff6ff; }
   .checkrow label.off { opacity: 0.45; cursor: not-allowed; }
   .checkrow input { accent-color: var(--accent); }
-  table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); vertical-align: top; }
-  th { color: var(--text-secondary); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; }
-  tbody tr:hover { background: var(--surface-2); }
-  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); font-size: 11px; }
-  .pill.created { background: var(--accent-dim); color: var(--accent); border-color: var(--accent); }
-  .pill.failed { color: var(--error); border-color: var(--error); }
-  #otp-box { display: none; border-color: var(--accent); }
-  #otp-box input { font-size: 20px; letter-spacing: 0.3em; text-align: center; }
 
-  @media (max-width: 860px) {
-    .layout { flex-direction: column; }
-    .sidebar { width: 100%; flex: none; position: static; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
-    .brand { padding: 16px; }
-    .nav { display: flex; gap: 2px; overflow-x: auto; padding: 8px; }
-    .nav-label, .sidebar-foot { display: none; }
-    .nav a { white-space: nowrap; }
-    .main-inner { padding: 20px 16px 48px; }
+  /* Charming Visual Live Log Console */
+  #log, #log-preview {
+    background: linear-gradient(180deg, #f8fafc 0%, #f1f5f9 100%);
+    border: 1.5px solid var(--border); border-radius: 14px; padding: 10px;
+    overflow-y: auto; font-family: var(--font, system-ui, sans-serif); font-size: 12.5px; line-height: 1.45;
+    color: #1e293b;
+  }
+  #log { height: 440px; display: flex; flex-direction: column; gap: 5px; }
+  #log-preview { max-height: 195px; display: flex; flex-direction: column; gap: 4px; }
+  .log-row {
+    display: flex; align-items: flex-start; gap: 8px; padding: 7px 10px;
+    border-radius: 10px; background: #ffffff; border: 1px solid #e2e8f0;
+    box-shadow: 0 1px 2px rgba(15, 23, 42, 0.03);
+    transition: transform 0.12s ease, border-color 0.12s ease;
+  }
+  .log-row:hover { border-color: #cbd5e1; transform: translateX(1px); }
+  .log-row.l-ok { background: #f0fdf4; border-color: #bbf7d0; }
+  .log-row.l-err { background: #fef2f2; border-color: #fecaca; }
+  .log-row.l-warn { background: #fffbeb; border-color: #fde68a; }
+  .log-row.l-vpn { background: #f0f9ff; border-color: #bae6fd; }
+  .log-row.l-brain { background: #f0fdfa; border-color: #99f6e4; }
+  .log-row.l-invite { background: #fdf2f8; border-color: #fbcfe8; }
+  .log-row.l-otp { background: #f5f3ff; border-color: #ddd6fe; }
+  .log-ico { font-size: 15px; line-height: 1.2; flex: 0 0 20px; text-align: center; }
+  .log-time { font-family: var(--mono); font-size: 10.5px; color: #64748b; flex: 0 0 auto; padding-top: 2px; }
+  .log-tag {
+    font-size: 10px; font-weight: 800; letter-spacing: 0.03em; padding: 2px 7px;
+    border-radius: 999px; flex: 0 0 auto; background: #e2e8f0; color: #334155; text-transform: uppercase;
+  }
+  .log-tag.t-ok { background: #dcfce7; color: #166534; }
+  .log-tag.t-err { background: #fee2e2; color: #991b1b; }
+  .log-tag.t-warn { background: #fef3c7; color: #92400e; }
+  .log-tag.t-vpn { background: #e0f2fe; color: #075985; }
+  .log-tag.t-otp { background: #ede9fe; color: #5b21b6; }
+  .log-tag.t-invite { background: #fce7f3; color: #9d174d; }
+  .log-tag.t-brain { background: #ccfbf1; color: #115e59; }
+  .log-tag.t-shot { background: #e2e8f0; color: #0f172a; }
+  .log-msg { flex: 1; min-width: 0; word-break: break-word; color: #1e293b; }
+  .log-thumb {
+    width: 68px; height: 42px; object-fit: cover; border-radius: 7px;
+    border: 1.5px solid #cbd5e1; cursor: pointer; flex: 0 0 auto;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+  }
+  .log-thumb:hover { transform: scale(1.08); box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2); }
+  .shot-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 10px; }
+  .shot-card {
+    border: 1.5px solid var(--border); border-radius: 12px; background: #fff;
+    overflow: hidden; display: flex; flex-direction: column; transition: all 0.15s ease;
+  }
+  .shot-card:hover { border-color: #93c5fd; transform: translateY(-2px); box-shadow: var(--shadow-sm); }
+  .shot-card img { width: 100%; height: 108px; object-fit: cover; cursor: pointer; background: #f1f5f9; }
+  .shot-meta { padding: 7px 9px; font-size: 11px; display: flex; flex-direction: column; gap: 4px; }
+  .shot-name { font-weight: 700; color: #1e293b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .shot-modal {
+    position: fixed; inset: 0; z-index: 9999; background: rgba(15, 23, 42, 0.82);
+    display: none; align-items: center; justify-content: center; padding: 24px; backdrop-filter: blur(4px);
+  }
+  .shot-modal.show { display: flex; }
+  .shot-modal img { max-width: 94vw; max-height: 86vh; border-radius: 12px; box-shadow: 0 24px 64px rgba(0,0,0,0.45); background: #fff; }
+  .shot-modal-close {
+    position: fixed; top: 18px; right: 24px; background: #fff; color: #0f172a;
+    border: none; border-radius: 999px; width: 38px; height: 38px; font-size: 18px; font-weight: 800; cursor: pointer;
+  }
+
+  /* Tables */
+  .table-wrap { max-height: 410px; overflow-y: auto; border: 1.5px solid var(--border); border-radius: 13px; background: #fff; }
+  table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  th, td { text-align: left; padding: 9px 11px; border-bottom: 1px solid #eef2f7; vertical-align: middle; }
+  th { position: sticky; top: 0; z-index: 1; background: #f4f7fc; color: #475569; font-size: 11px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+  tbody tr:hover { background: #f8fbff; }
+  .pill { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: 11px; font-weight: 700; background: #f1f5f9; color: #475569; border: 1px solid #e2e8f0; }
+  .pill.created { background: var(--success-dim); color: #15803d; border-color: #bbf7d0; }
+  .pill.failed, .pill.stopped { background: var(--error-dim); color: #b91c1c; border-color: #fecaca; }
+  .pill.needs { background: var(--warning-dim); color: #b45309; border-color: #fde68a; }
+
+  /* Dropzone */
+  .dropzone {
+    border: 2px dashed #93c5fd; border-radius: 16px; padding: 28px; text-align: center;
+    background: linear-gradient(180deg, #f8fbff, #eff6ff); cursor: pointer; transition: all 0.18s ease;
+  }
+  .dropzone:hover, .dropzone.drag { border-color: var(--accent); background: #dbeafe; transform: scale(1.005); }
+  .ovpn-list { max-height: 280px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+  .ovpn-item { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border: 1px solid var(--border); border-radius: 11px; background: #f8fafc; font-family: var(--mono); font-size: 12px; color: var(--text); }
+
+  .toast { position: fixed; right: 22px; bottom: 22px; background: #1e293b; color: #fff; padding: 11px 16px; border-radius: 999px; font-size: 12.5px; font-weight: 700; box-shadow: 0 10px 26px rgba(15, 23, 42, 0.25); opacity: 0; pointer-events: none; transform: translateY(10px); transition: all 0.22s ease; z-index: 99; }
+  .toast.show { opacity: 1; transform: translateY(0); }
+  .err { color: var(--error); font-size: 12px; font-weight: 600; min-height: 1.2em; margin-top: 6px; }
+  .muted { color: var(--text-2); font-size: 12px; }
+
+  /* Zero-Knowledge Guided Setup Wizard */
+  .wizard-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 12px; }
+  .wiz-step { background: #fcfdff; border: 1.5px solid var(--border); border-radius: 14px; padding: 14px; display: flex; flex-direction: column; gap: 8px; transition: all 0.18s ease; }
+  .wiz-step.done { background: #f0fdf4; border-color: #bbf7d0; }
+  .wiz-step.next { border-color: #60a5fa; box-shadow: 0 4px 16px rgba(37, 99, 235, 0.12); background: #ffffff; }
+  .wiz-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .wiz-num { width: 24px; height: 24px; border-radius: 999px; background: var(--surface-3); color: var(--accent); font-size: 12px; font-weight: 800; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; }
+  .wiz-step.done .wiz-num { background: #16a34a; color: #fff; }
+  .wiz-step.next .wiz-num { background: var(--accent-grad); color: #fff; }
+  .wiz-title { font-size: 13.5px; font-weight: 800; color: var(--text); }
+  .wiz-desc { font-size: 12px; color: var(--text-2); line-height: 1.45; }
+  .wiz-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; margin-top: 2px; }
+  .wiz-actions input, .wiz-actions select { height: 32px; font-size: 12px; padding: 0 9px; }
+  .wiz-tip { padding: 10px 13px; border-radius: 11px; background: #fff8f1; border: 1px solid #fed7aa; color: #9a3412; font-size: 12px; line-height: 1.5; margin-bottom: 12px; }
+
+  /* Help Modal */
+  .modal-bg { display: none; position: fixed; inset: 0; background: rgba(15, 23, 42, 0.35); backdrop-filter: blur(4px); z-index: 120; align-items: center; justify-content: center; padding: 20px; }
+  .modal-bg.show { display: flex; animation: fadeLift 0.2s ease; }
+  .modal { background: #fff; border: 1px solid var(--border); border-radius: 20px; max-width: 680px; width: 100%; max-height: 85vh; overflow-y: auto; padding: 24px; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18); }
+  .modal h2 { margin: 0 0 6px; font-size: 18px; }
+  .help-step { display: flex; gap: 12px; padding: 10px 12px; border-radius: 12px; background: var(--surface-2); border: 1px solid var(--border); margin-top: 9px; }
+  .help-badge { width: 24px; height: 24px; border-radius: 50%; background: var(--accent-grad); color: #fff; font-weight: 800; font-size: 12px; display: inline-flex; align-items: center; justify-content: center; flex: 0 0 24px; }
+
+  @media (max-width: 900px) {
+    body { overflow: auto; }
+    .layout { flex-direction: column; height: auto; }
+    .sidebar { width: 100%; flex: none; height: auto; border-right: none; border-bottom: 1px solid var(--border); }
+    .nav { flex-direction: row; overflow-x: auto; }
+    .nav-group, .sidebar-foot { display: none; }
+    .main { height: auto; }
     .grid-2 { grid-template-columns: 1fr; }
-    #log { height: 360px; }
+    .hero { grid-template-columns: 1fr; padding: 20px; }
+    .hero-art-wrap { min-height: 160px; border-radius: 14px; }
   }
 </style>
 </head>
 <body>
 <div class="layout">
+  <!-- Left App Sidebar -->
   <aside class="sidebar">
     <div class="brand">
-      <svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#000" stroke="#1f1f1f"/><text x="11" y="22" font-family="Arial, sans-serif" font-size="16" font-weight="700" fill="#fff">H</text><path d="M24 4l1 2.2 2.4.3-1.7 1.7.4 2.4-2.1-1.1-2.1 1.1.4-2.4-1.7-1.7 2.4-.3z" fill="#2dd4bf" style="filter: drop-shadow(0 0 3px #2dd4bf)"/></svg>
-      <h1>Muse Account Creator</h1>
-      <p>Local dashboard</p>
+      <img class="mark" src="/icon.png" alt="Muse Creator icon">
+      <div>
+        <div class="brand-title">Muse Creator</div>
+        <div class="brand-sub">Desktop Automation</div>
+      </div>
     </div>
-    <nav class="nav" aria-label="Sections">
-      <div class="nav-label">Dashboard</div>
-      <a href="#section-overview" class="active"><span class="dot"></span>Overview</a>
-      <a href="#section-run"><span class="dot"></span>Run Log</a>
-      <a href="#section-batch"><span class="dot"></span>New Batch</a>
-      <a href="#section-gmail"><span class="dot"></span>Gmail</a>
-      <a href="#section-results"><span class="dot"></span>Results</a>
+
+    <nav class="nav" aria-label="App navigation">
+      <div class="nav-group">Workspace</div>
+      <button class="active" data-tab="overview"><span class="nav-left"><span class="nav-ico">⌂</span>Overview</span></button>
+      <button data-tab="logs"><span class="nav-left"><span class="nav-ico">▤</span>Live Log</span></button>
+
+      <div class="nav-group">Configure</div>
+      <button data-tab="emails"><span class="nav-left"><span class="nav-ico">✉</span>Emails Queue</span><span class="nav-badge" id="badge-emails">0</span></button>
+      <button data-tab="vpn"><span class="nav-left"><span class="nav-ico">⛨</span>VPN (.ovpn)</span><span class="nav-badge" id="badge-vpn">0</span></button>
+      <button data-tab="accounts"><span class="nav-left"><span class="nav-ico">⇄</span>Gmail &amp; OTP</span></button>
+      <button data-tab="card"><span class="nav-left"><span class="nav-ico">▣</span>Card &amp; Invite</span></button>
+      <button data-tab="settings"><span class="nav-left"><span class="nav-ico">⚙</span>Settings (.env)</span></button>
+
+      <div class="nav-group">Output</div>
+      <button data-tab="results"><span class="nav-left"><span class="nav-ico">✓</span>Muse Accounts</span><span class="nav-badge" id="badge-results">0</span></button>
     </nav>
+
     <div class="sidebar-foot">
-      <div class="row"><span>Run</span><span class="side-run" id="side-run"><span class="pulse"></span><span id="side-run-text">Idle</span></span></div>
-      <div class="row" style="margin-top: 8px;"><span>Server</span><code>127.0.0.1:8787</code></div>
+      <div class="foot-row"><span>Engine</span><span class="side-run" id="side-run"><span class="pulse"></span><span id="side-run-text">Idle</span></span></div>
+      <div class="foot-row"><span>Desktop Alerts</span><label style="margin:0;display:inline-flex;align-items:center;gap:5px;cursor:pointer;"><input type="checkbox" id="notify-toggle" checked style="accent-color:var(--accent);"> On</label></div>
+      <div class="foot-row"><span>Local</span><code>127.0.0.1:8787</code></div>
     </div>
   </aside>
 
+  <!-- Main Workspace -->
   <main class="main">
-    <div class="main-inner">
-      <header class="topbar">
-        <h1>Muse Account Creator</h1>
-        <p class="sub">Creates Muse accounts on this laptop. Mail changes to the next mail in email.txt.</p>
-      </header>
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 id="page-title">Overview</h1>
+        <span class="status-pill" id="top-pill">Idle</span>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn" id="help-btn">? Quick Guide</button>
+        <a class="btn" href="/api/results.csv" download="results.csv">Export CSV</a>
+        <button class="btn primary" id="start">Start Batch</button>
+        <button class="btn" id="pause-top" style="display:none;border-color:#f59e0b;color:#b45309;background:#fffbeb;">Pause</button>
+        <button class="btn danger" id="stop" disabled>Stop</button>
+      </div>
+    </header>
 
-      <section id="section-overview">
-        <h2>Overview</h2>
-        <p class="sub">Run state and progress at a glance.</p>
-        <div class="cards">
-          <div class="card"><div class="label">Run</div><div class="value" id="run-state">Idle</div><div class="hint" id="run-current"></div></div>
-          <div class="card"><div class="label">Creation Gmail</div><div class="value" id="gmail-creator">–</div><div class="hint" id="gmail-creator-hint">your-creation@gmail.com — signup Gmail</div></div>
-          <div class="card"><div class="label">Domain-mail OTP</div><div class="value" id="gmail-otp">HM Inbox</div><div class="hint" id="gmail-otp-hint">hminbox.bond — Shared addresses only</div></div>
-          <div class="card"><div class="label">Created</div><div class="value" id="created-count">–</div><div class="hint" id="working-loc"></div></div>
-        </div>
-      </section>
+    <!-- Global Pre-Flight Issues Banner (shown whenever required setup is missing/offline) -->
+    <div class="alert-bar" id="issues-box" style="border-color:#f97316;background:#fff7ed;">
+      <div style="flex:1;min-width:0;">
+        <div class="alert-title" style="color:#9a3412;" id="issues-title">Setup incomplete — fix these before starting</div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;" id="issues-pills"></div>
+      </div>
+    </div>
 
-      <section id="section-run">
-        <h2>Run Log</h2>
-        <p class="sub">Live output from the current batch.</p>
-        <div class="panel" id="otp-box">
-          <h2>OTP Needed</h2>
-          <p class="sub" id="otp-what"></p>
-          <div class="row">
-            <div><input type="text" id="otp-code" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code"></div>
-            <div style="flex:0 0 auto"><button class="primary" id="otp-send">Send Code</button></div>
+    <!-- Global Action Alerts (visible on every tab) -->
+    <div class="alert-bar" id="pause-box">
+      <div>
+        <div class="alert-title">Action Needed — Run Paused</div>
+        <div class="alert-desc" id="pause-reason"></div>
+      </div>
+      <button class="btn primary" id="resume-btn">Resume Run</button>
+    </div>
+
+    <div class="alert-bar otp" id="otp-box">
+      <div style="flex:1;">
+        <div class="alert-title">OTP Required</div>
+        <div class="alert-desc" id="otp-what"></div>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input type="text" id="otp-code" inputmode="numeric" maxlength="6" placeholder="123456" autocomplete="one-time-code" style="width:130px;text-align:center;font-family:var(--mono);font-size:16px;letter-spacing:0.2em;">
+        <button class="btn primary" id="otp-send">Send Code</button>
+      </div>
+    </div>
+
+    <div class="content">
+      <!-- TAB: OVERVIEW -->
+      <div class="tab-pane active" id="tab-overview">
+        <div class="hero">
+          <div class="hero-copy">
+            <div class="hero-eyebrow">☀️ Lightweight Portable Desktop App</div>
+            <h2 class="hero-title">Welcome back! Ready to automate?</h2>
+            <p class="hero-sub">Just fill in your setup details once — your assistant handles Gmail signup, US OpenVPN waitlist bypass, smart 3-use &amp; 10-use invite rotation, AtomicMail 500ms OTP, and CSV export automatically.</p>
+            <div class="hero-badge" id="hero-badge">✨ Fast Mode Ready</div>
           </div>
-          <p class="note">Shows only when Gmail auto-fetch is off.</p>
+          <div class="hero-art-wrap">
+            <img class="hero-art" src="/mascot-work.jpg" alt="Friendly Muse assistant working on a laptop">
+          </div>
         </div>
+
+        <div class="kpi-grid">
+          <div class="kpi"><div class="kpi-label">Run State</div><div class="kpi-val" id="run-state">Idle</div><div class="kpi-sub" id="run-current">Ready to start</div></div>
+          <div class="kpi"><div class="kpi-label">Creation Gmail</div><div class="kpi-val" id="gmail-creator">–</div><div class="kpi-sub" id="gmail-creator-hint">Set CREATOR_GMAIL</div></div>
+          <div class="kpi"><div class="kpi-label">AtomicMail OTP</div><div class="kpi-val" id="am-card">Offline</div><div class="kpi-sub" id="am-card-hint">Connect once for 500ms OTP</div></div>
+          <div class="kpi"><div class="kpi-label">Created / Queue</div><div class="kpi-val" id="created-count">0 / 0</div><div class="kpi-sub" id="working-loc">VPN standby</div></div>
+          <div class="kpi"><div class="kpi-label">Next Invite Code</div><div class="kpi-val teal" id="inv-card" style="font-size:16px;font-family:var(--mono);margin-top:8px;">None</div><div class="kpi-sub" id="card-hint">Card: Not set</div></div>
+        </div>
+        <span id="gmail-otp" style="display:none"></span>
+        <span id="gmail-otp-hint" style="display:none"></span>
+
         <div class="panel">
-          <h2>Live Log</h2>
-          <div id="log">Waiting…</div>
-        </div>
-      </section>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Beginner Step-by-Step Setup Wizard</h2>
+              <p class="panel-sub" id="wiz-subtitle">Follow steps 1 to 6 in order — each card turns green when finished!</p>
+            </div>
+            <span class="pill" id="ready-pill">Checking…</span>
+          </div>
+          <div class="wizard-grid">
+            <!-- Step 1 -->
+            <div class="wiz-step" id="ws-gmail">
+              <div class="wiz-head">
+                <div style="display:flex;align-items:center;gap:8px;"><span class="wiz-num" id="wn-gmail">1</span><span class="wiz-title">Add Signup Gmail</span></div>
+                <span class="pill" id="wp-gmail">Pending</span>
+              </div>
+              <div class="wiz-desc">Enter the <b>ONE plain Gmail</b> used to create every account (it is auto-removed after transferring to AtomicMail).</div>
+              <div class="wiz-actions">
+                <input type="email" id="w-creator-gmail" placeholder="yourname@gmail.com" style="flex:1;min-width:140px;">
+                <button class="btn sm primary" id="w-save-gmail">Save</button>
+              </div>
+            </div>
 
-      <section id="section-batch">
-        <h2>New Batch</h2>
-        <p class="sub" id="email-list-status">email.txt: loading…</p>
+            <!-- Step 2 -->
+            <div class="wiz-step" id="ws-oauth">
+              <div class="wiz-head">
+                <div style="display:flex;align-items:center;gap:8px;"><span class="wiz-num" id="wn-oauth">2</span><span class="wiz-title">Connect Google OAuth</span></div>
+                <span class="pill" id="wp-oauth">Optional</span>
+              </div>
+              <div class="wiz-desc">Upload your <code>client_secret_*.json</code> from Google Cloud, then click Connect so signup OTPs auto-fill.</div>
+              <div class="wiz-actions">
+                <button class="btn sm" id="w-oauth-upload">Upload JSON</button>
+                <button class="btn sm primary" id="w-oauth-connect">Connect Gmail</button>
+              </div>
+            </div>
+
+            <!-- Step 3 -->
+            <div class="wiz-step" id="ws-vpn">
+              <div class="wiz-head">
+                <div style="display:flex;align-items:center;gap:8px;"><span class="wiz-num" id="wn-vpn">3</span><span class="wiz-title">Add Free US VPN</span></div>
+                <span class="pill" id="wp-vpn">Pending</span>
+              </div>
+              <div class="wiz-desc">Get free US <code>.ovpn</code> files from <a href="https://account.protonvpn.com" target="_blank" style="color:var(--accent);font-weight:700;">ProtonVPN</a> or <a href="https://www.vpnbook.com/freevpn" target="_blank" style="color:var(--accent);font-weight:700;">VPNBook</a> and paste your OpenVPN login below.</div>
+              <div class="wiz-actions">
+                <input type="text" id="w-vpn-user" placeholder="VPN Username" style="flex:1;min-width:95px;">
+                <input type="password" id="w-vpn-pass" placeholder="VPN Password" style="flex:1;min-width:95px;">
+                <button class="btn sm primary" id="w-vpn-save">Save</button>
+                <button class="btn sm" data-jump="vpn">Upload .ovpn</button>
+              </div>
+            </div>
+
+            <!-- Step 4 -->
+            <div class="wiz-step" id="ws-emails">
+              <div class="wiz-head">
+                <div style="display:flex;align-items:center;gap:8px;"><span class="wiz-num" id="wn-emails">4</span><span class="wiz-title">Generate Target Emails</span></div>
+                <span class="pill" id="wp-emails">Pending</span>
+              </div>
+              <div class="wiz-desc">Enter your <b>AtomicMail</b> address — we auto-generate 200 unique dot-variants in 1 click!</div>
+              <div class="wiz-actions">
+                <input type="email" id="w-dot-base" placeholder="yourname@atomicmail.io" style="flex:1;min-width:140px;">
+                <button class="btn sm primary" id="w-dot-gen">Generate 200</button>
+              </div>
+            </div>
+
+            <!-- Step 5 -->
+            <div class="wiz-step" id="ws-atomic">
+              <div class="wiz-head">
+                <div style="display:flex;align-items:center;gap:8px;"><span class="wiz-num" id="wn-atomic">5</span><span class="wiz-title">Connect AtomicMail</span></div>
+                <span class="pill" id="wp-atomic">Pending</span>
+              </div>
+              <div class="wiz-desc">Log in <b>once</b> in the popup window and leave it open — OTPs are read automatically every 500ms!</div>
+              <div class="wiz-actions">
+                <button class="btn sm primary" id="w-am-connect">Open AtomicMail</button>
+                <button class="btn sm" data-jump="accounts">More Options</button>
+              </div>
+            </div>
+
+            <!-- Step 6 -->
+            <div class="wiz-step" id="ws-invite">
+              <div class="wiz-head">
+                <div style="display:flex;align-items:center;gap:8px;"><span class="wiz-num" id="wn-invite">6</span><span class="wiz-title">Add Invite Code</span></div>
+                <span class="pill" id="wp-invite">Recommended</span>
+              </div>
+              <div class="wiz-desc">Add any invite code — the app <b>auto-detects</b> remaining referrals live and <b>auto-switches</b> when exhausted!</div>
+              <div class="wiz-actions">
+                <input type="text" id="w-inv-code" placeholder="Invite code" style="flex:1;min-width:95px;">
+                <input type="number" id="w-inv-max" placeholder="Auto" min="1" max="1000" style="width:76px;" title="Leave blank for live auto-detect">
+                <button class="btn sm primary" id="w-inv-add">Add</button>
+              </div>
+            </div>
+          </div>
+          <div class="checklist" id="checklist" style="margin-top:12px;"></div>
+          <!-- Big Celebration Start Bar (appears automatically when 6/6 Ready!) -->
+          <div id="wiz-ready-bar" style="display:none;margin-top:14px;padding:16px 20px;border-radius:16px;background:linear-gradient(120deg,#ecfdf5 0%,#eff6ff 100%);border:2px solid #22c55e;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;box-shadow:0 8px 24px rgba(22,163,74,0.14);animation:fadeLift 0.25s ease;">
+            <div>
+              <div style="font-size:16px;font-weight:800;color:#14532d;">All 6 Steps Complete! Ready to Start 🚀</div>
+              <div style="font-size:12.5px;color:#334155;margin-top:2px;" id="wiz-ready-desc">Click the button to start automatic Muse account creation right now.</div>
+            </div>
+            <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;">
+              <label style="margin:0;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:#1e293b;cursor:pointer;"><input type="checkbox" id="wiz-headed" style="accent-color:#16a34a;"> Watch browser</label>
+              <button class="btn primary" id="wiz-start-btn" style="height:44px;padding:0 22px;font-size:14.5px;background:linear-gradient(135deg,#16a34a 0%,#2563eb 100%);box-shadow:0 8px 22px rgba(22,163,74,0.32);">Start Account Creation →</button>
+            </div>
+          </div>
+          <div class="err" id="wiz-start-err"></div>
+        </div>
+
         <div class="panel">
-          <p class="note" style="margin-top:0">One mail per line in <code>email.txt</code>. Created mails are skipped on a re-run.</p>
-          <label>VPN Countries — US first</label>
-          <div id="countries" class="checkrow"></div>
-          <p class="note">Only countries with .ovpn files.</p>
-          <div class="row">
-            <div><label for="gap-min">Gap — Min (sec)</label><input type="number" id="gap-min" min="0" max="3600" step="1" value="0"></div>
-            <div><label for="gap-max">Gap — Max (sec)</label><input type="number" id="gap-max" min="0" max="3600" step="1" value="0"></div>
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Batch Progress &amp; Run Options</h2>
+              <p class="panel-sub" id="email-list-status">email.txt: loading…</p>
+            </div>
           </div>
-          <p class="note">0 = no gap.</p>
-          <div class="checkrow" style="margin-top:12px">
-            <label><input type="checkbox" id="headed"> Show browser window</label>
+          <div class="progress-wrap">
+            <div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+            <div class="progress-meta">
+              <span id="progress-text">0% complete</span>
+              <span id="success-rate">Success rate: —</span>
+            </div>
           </div>
-          <p class="note">Watch the browser work. On failure, the window stays open — close it to continue.</p>
-          <div class="btnrow">
-            <button id="start" class="primary">Start</button>
-            <button class="danger" id="stop" disabled>Stop</button>
+          <div class="row" style="margin-top:14px;">
+            <div style="flex:0 0 150px;"><label for="gap-min">Gap — Min (sec)</label><input type="number" id="gap-min" min="0" max="3600" step="1" value="0"></div>
+            <div style="flex:0 0 150px;"><label for="gap-max">Gap — Max (sec)</label><input type="number" id="gap-max" min="0" max="3600" step="1" value="0"></div>
+            <div class="grow">
+              <label>&nbsp;</label>
+              <div class="checkrow"><label><input type="checkbox" id="headed"> Show browser window</label></div>
+            </div>
           </div>
           <div class="err" id="form-err"></div>
         </div>
-      </section>
 
-      <section id="section-gmail">
-        <h2>Gmail Connect</h2>
-        <p class="sub">Connect each inbox once. Tokens stay in <code>config/</code>.</p>
+        <div class="panel">
+          <div class="panel-head">
+            <h2 class="panel-title">Recent Activity</h2>
+            <button class="btn sm" data-jump="logs">Open Full Log</button>
+          </div>
+          <div id="log-preview">Waiting…</div>
+        </div>
+      </div>
+
+      <!-- TAB: LIVE LOG -->
+      <div class="tab-pane" id="tab-logs">
+        <div id="batch-done-bar" style="display:none;margin-bottom:12px;padding:12px 16px;border-radius:14px;background:var(--success-dim);border:1.5px solid #86efac;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+          <div>
+            <div style="font-weight:800;color:#14532d;font-size:13.5px;">Batch Finished! 🎉</div>
+            <div style="font-size:12px;color:#166534;" id="batch-done-text">Check your created Muse accounts and invite codes.</div>
+          </div>
+          <div style="display:flex;gap:8px;">
+            <button class="btn sm" data-jump="overview">← Back to Overview</button>
+            <button class="btn sm primary" data-jump="results">View Muse Accounts →</button>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Live Automation Log</h2>
+              <p class="panel-sub">Real-time output from browser, VPN, OTP, invite, and email-change steps.</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+              <select id="log-filter" style="width:138px;height:30px;font-size:12px;">
+                <option value="all">✨ All events</option>
+                <option value="brain">🧠 Decisions</option>
+                <option value="vpn">🛡️ VPN only</option>
+                <option value="otp">🔑 OTP only</option>
+                <option value="invite">🎁 Invite only</option>
+                <option value="shot">📸 Screenshots</option>
+                <option value="err">❌ Errors only</option>
+              </select>
+              <label style="margin:0;display:inline-flex;align-items:center;gap:5px;font-size:12px;"><input type="checkbox" id="log-autoscroll" checked style="accent-color:var(--accent);"> Auto-scroll</label>
+              <button class="btn sm" id="log-copy">Copy</button>
+              <button class="btn sm danger" id="log-clear">Clear</button>
+            </div>
+          </div>
+          <div id="log">Waiting…</div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">📸 Step Timeline &amp; Debug Screenshots</h2>
+              <p class="panel-sub">Every milestone screenshot for Accounts 1 &amp; 2 plus automatic failure captures. Click any image to zoom!</p>
+            </div>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <a class="btn sm" href="/api/logs/latest?tail=2000" target="_blank">Open Disk Log</a>
+              <button class="btn sm" id="debug-refresh">Refresh</button>
+            </div>
+          </div>
+          <div id="debug-list" class="shot-grid" style="max-height:360px;overflow-y:auto;"><div class="muted">No screenshots captured yet.</div></div>
+        </div>
+        <div id="shot-modal" class="shot-modal" onclick="if(event.target===this)this.classList.remove('show')">
+          <button class="shot-modal-close" onclick="document.getElementById('shot-modal').classList.remove('show')">✕</button>
+          <img id="shot-modal-img" src="" alt="Screenshot preview">
+        </div>
+      </div>
+
+      <!-- TAB: EMAILS QUEUE -->
+      <div class="tab-pane" id="tab-emails">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn sm" data-jump="overview">← Back to Overview</button>
+          <span class="muted">Setup Flow: <b>Emails Queue</b> → VPN → Gmail &amp; OTP</span>
+          <button class="btn sm primary" data-jump="vpn">Next: VPN (.ovpn) →</button>
+        </div>
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Built-in Dot-Trick Email Generator</h2>
+              <p class="panel-sub">Generate hundreds of unique dot-variants from one AtomicMail address — no external site needed.</p>
+            </div>
+          </div>
+          <div class="row">
+            <div class="grow"><label for="dot-base-email">Base AtomicMail Address</label><input type="email" id="dot-base-email" placeholder="yourname@atomicmail.io"></div>
+            <div style="flex:0 0 130px;"><label for="dot-count">How Many</label><input type="number" id="dot-count" value="200" min="1" max="2000"></div>
+            <div style="flex:0 0 150px;">
+              <label for="dot-mode">Mode</label>
+              <select id="dot-mode"><option value="append">Append unique</option><option value="replace">Replace list</option></select>
+            </div>
+            <div style="flex:0 0 auto;"><button class="btn primary" id="dot-gen-btn">Generate &amp; Save</button></div>
+          </div>
+          <div class="err" id="dot-err"></div>
+        </div>
+
         <div class="grid-2">
           <div class="panel">
-            <h2>Creation Gmail</h2>
-            <p class="sub">Signup OTPs land here. Token stays in <code>config/</code>.</p>
-            <div class="btnrow">
-              <button id="connect-creator">Connect Creation Gmail</button>
+            <div class="panel-head">
+              <div>
+                <h2 class="panel-title">Edit <code>email.txt</code></h2>
+                <p class="panel-sub">One address per line. Duplicates are removed automatically.</p>
+              </div>
+              <a class="btn sm" href="/api/emails/pending.txt" download="pending-emails.txt">Download Pending</a>
             </div>
-            <p class="note">Without this, type each OTP by hand.</p>
-          </div>
-          <div class="panel">
-            <h2>OTP Inbox (legacy)</h2>
-            <p class="sub">@hminbox.bond change OTPs come from HM Inbox — no connection needed, just keep the address Shared on hminbox.bond/mails. This Gmail is only for old-domain mails. Token stays in <code>config/</code>.</p>
+            <textarea id="emails-text" placeholder="y.ourname@atomicmail.io&#10;yourna.me@atomicmail.io"></textarea>
             <div class="btnrow">
-              <button id="connect-otp">Connect OTP Inbox</button>
+              <button class="btn primary" id="emails-save">Save &amp; Deduplicate</button>
+              <button class="btn" id="emails-reload">Reload</button>
             </div>
-            <p class="note">Without this, type each OTP by hand.</p>
+            <div class="err" id="emails-err"></div>
           </div>
-        </div>
-      </section>
 
-      <section id="section-results">
-        <h2>Results (<span id="results-count">0</span>)</h2>
-        <p class="sub">Latest first. Saved in <code>data/results.json</code>.</p>
-        <div class="panel">
-          <table>
-            <thead><tr><th>Mail</th><th>Status</th><th>Created</th><th>VPN</th><th>Note</th></tr></thead>
-            <tbody id="results-body"><tr><td colspan="5">No results yet.</td></tr></tbody>
-          </table>
+          <div class="panel">
+            <div class="panel-head">
+              <h2 class="panel-title">All Emails (<span id="emails-total">0</span>)</h2>
+              <div style="display:flex;gap:6px;">
+                <input type="text" id="emails-search" placeholder="Search email…" style="width:150px;height:30px;font-size:12px;">
+                <select id="emails-filter" style="width:110px;height:30px;font-size:12px;">
+                  <option value="all">All</option>
+                  <option value="pending">Pending</option>
+                  <option value="created">Created</option>
+                  <option value="failed">Failed</option>
+                </select>
+              </div>
+            </div>
+            <div class="table-wrap" style="max-height:285px;">
+              <table>
+                <thead><tr><th>Email</th><th>Status</th><th>Invite</th></tr></thead>
+                <tbody id="emails-body"><tr><td colspan="3">No emails loaded yet.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
         </div>
-      </section>
+      </div>
+
+      <!-- TAB: VPN -->
+      <div class="tab-pane" id="tab-vpn">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn sm" data-jump="overview">← Back to Overview</button>
+          <span class="muted">Setup Flow: Emails → <b>VPN (.ovpn)</b> → Gmail &amp; OTP</span>
+          <button class="btn sm primary" data-jump="accounts">Next: Gmail &amp; OTP →</button>
+        </div>
+        <div class="lock-banner">
+          <div class="lock-banner-left">
+            <img class="lock-art" src="/mascot-lock.png" alt="Protected by VPN padlock">
+            <div>
+              <div class="lock-title">Private &amp; Lightweight VPN Tunnel</div>
+              <div class="lock-sub">Your VPN stays OFF when idle so your PC stays fast — it connects only during waitlist bypass and disconnects automatically!</div>
+            </div>
+          </div>
+        </div>
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">VPN Countries — Waitlist Bypass Only</h2>
+              <p class="panel-sub">VPN turns ON automatically only when needed and disconnects when the batch ends.</p>
+            </div>
+          </div>
+          <div id="countries" class="checkrow"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Upload <code>.ovpn</code> Config Files</h2>
+              <p class="panel-sub">Supports Surfshark, ProtonVPN Free (<code>us-free-*.protonvpn.udp.ovpn</code>), and VPNBook.</p>
+            </div>
+            <button class="btn sm" id="ovpn-refresh">Refresh List</button>
+          </div>
+          <div class="dropzone" id="ovpn-drop">
+            <div style="font-size:15px;font-weight:800;color:var(--text);margin-bottom:4px;">Drop all your <code>.ovpn</code> files here</div>
+            <div class="muted" style="margin-bottom:14px;">Supports Surfshark, ProtonVPN Free &amp; VPNBook — select 50+ files or an entire folder at once (up to 10 MB).</div>
+            <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;">
+              <button type="button" class="btn primary" id="ovpn-browse-btn">Browse .ovpn Files</button>
+              <button type="button" class="btn" id="ovpn-folder-btn">Select Folder</button>
+              <button type="button" class="btn danger" id="ovpn-clear-btn">Clear All</button>
+            </div>
+            <input id="ovpn-files" type="file" accept=".ovpn" multiple style="display:none;">
+            <input id="ovpn-folder" type="file" webkitdirectory directory multiple style="display:none;">
+          </div>
+          <div class="muted" id="ovpn-status" style="margin-top:10px;">Loading…</div>
+          <div class="ovpn-list" id="ovpn-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB: GMAIL & OTP -->
+      <div class="tab-pane" id="tab-accounts">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn sm" data-jump="overview">← Back to Overview</button>
+          <span class="muted">Setup Flow: VPN → <b>Gmail &amp; OTP</b> → Card &amp; Invite</span>
+          <button class="btn sm primary" data-jump="card">Next: Card &amp; Invite →</button>
+        </div>
+        <div class="lock-banner">
+          <div class="lock-banner-left">
+            <img class="lock-art" src="/mascot-lock.png" alt="OAuth security mascot">
+            <div>
+              <div class="lock-title">One-Click Google OAuth &amp; Fast AtomicMail OTP</div>
+              <div class="lock-sub">Drop your downloaded <code>client_secret_*.json</code> file below — Client ID &amp; Secret are extracted and saved live automatically. No manual copy-paste!</div>
+            </div>
+          </div>
+          <span class="pill" id="oauth-keys-pill">Checking…</span>
+        </div>
+
+        <div class="grid-2">
+          <div class="panel" style="margin-top:0;">
+            <div class="panel-head" style="margin-bottom:8px;">
+              <div>
+                <h2 class="panel-title">Creation Gmail (Signup OTP)</h2>
+                <p class="panel-sub">All accounts sign up with this ONE plain Gmail (it is auto-removed after transferring to AtomicMail).</p>
+              </div>
+              <span class="pill" id="creator-conn-pill">Offline</span>
+            </div>
+            <div class="dropzone" id="oauth-drop" style="padding:18px;margin-bottom:12px;">
+              <div style="font-weight:800;font-size:13px;margin-bottom:4px;">Drop Google <code>client_secret_*.json</code> here</div>
+              <div class="muted" style="margin-bottom:10px;">Downloaded from Google Cloud Console → Credentials → Desktop App</div>
+              <button type="button" class="btn sm primary" id="oauth-browse-btn">Browse JSON File</button>
+              <input id="oauth-file" type="file" accept=".json,application/json" style="display:none;">
+            </div>
+            <div class="muted" id="oauth-msg" style="margin-bottom:8px;"></div>
+            <div class="btnrow">
+              <button class="btn primary" id="connect-creator">Connect Creation Gmail</button>
+              <button class="btn sm danger" id="disconnect-creator">Disconnect</button>
+              <button class="btn sm" id="connect-otp">Connect Legacy OTP Inbox</button>
+            </div>
+            <p class="muted" style="margin-top:10px;">Tokens stay locally in <code>config/</code> and are never shared.</p>
+          </div>
+
+          <div class="panel" style="margin-top:0;">
+            <div class="panel-head" style="margin-bottom:8px;">
+              <div>
+                <h2 class="panel-title">Domain-mail OTP (AtomicMail / Legacy)</h2>
+                <p class="panel-sub">Log in once to your persistent AtomicMail window (<code>data/atomicmail-profile</code>). Future OTPs are grabbed every 500ms. HM Inbox is also still supported for <code>@hminbox.bond</code>.</p>
+              </div>
+              <span class="pill" id="am-conn-pill">Offline</span>
+            </div>
+            <div class="btnrow">
+              <button class="btn primary" id="am-connect">Connect AtomicMail</button>
+              <button class="btn danger" id="am-disconnect">Close Session</button>
+            </div>
+            <p class="muted" id="am-msg" style="margin-top:10px;"></p>
+            <div style="margin-top:16px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);font-size:12px;color:var(--text-2);">
+              <b style="color:var(--text);">Where to add all target emails?</b><br>
+              Add multiple <b>Main Signup Gmails</b> below to auto-switch on OTP rate-limits! Add all 200+ AtomicMail dot-variants in the <b>Emails Queue</b> tab.
+            </div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Multiple Main Gmail Accounts (Auto-Switch Pool)</h2>
+              <p class="panel-sub">Add backup Gmail accounts — if one hits Meta OTP rate-limit, expired code, or timeout, the app automatically switches to the next ready account (or switch manually anytime).</p>
+            </div>
+            <label style="margin:0;display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;cursor:pointer;">
+              <input type="checkbox" id="gp-autoswitch" checked style="accent-color:var(--accent);"> Auto-switch on limit/error
+            </label>
+          </div>
+          <div class="row" style="margin-bottom:10px;">
+            <div class="grow"><label for="gp-email" style="margin-top:0;">New Main Gmail Address</label><input type="email" id="gp-email" placeholder="backup-gmail@gmail.com"></div>
+            <div style="flex:0 0 150px;"><label for="gp-label" style="margin-top:0;">Label (opt.)</label><input type="text" id="gp-label" placeholder="Backup 1"></div>
+            <div style="flex:0 0 auto;"><button class="btn primary" id="gp-add-btn">+ Add Gmail</button></div>
+            <div style="flex:0 0 auto;"><button class="btn" id="gp-reset-cd-btn">Reset Cooldowns</button></div>
+          </div>
+          <div class="table-wrap" style="max-height:240px;">
+            <table>
+              <thead><tr><th>Gmail Account</th><th>Status</th><th>Used</th><th>Last Issue</th><th>Actions</th></tr></thead>
+              <tbody id="gp-body"><tr><td colspan="5" class="muted">Loading Gmail pool…</td></tr></tbody>
+            </table>
+          </div>
+          <div class="muted" id="gp-msg" style="margin-top:8px;"></div>
+        </div>
+      </div>
+
+      <!-- TAB: CARD & INVITE -->
+      <div class="tab-pane" id="tab-card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn sm" data-jump="overview">← Back to Overview</button>
+          <span class="muted">Setup Flow: Gmail &amp; OTP → <b>Card &amp; Invite</b> → Overview</span>
+          <button class="btn sm primary" data-jump="overview">Done: Back to Wizard →</button>
+        </div>
+        <div class="lock-banner">
+          <div class="lock-banner-left">
+            <img class="lock-art" src="/mascot-lock.png" alt="In-memory card security">
+            <div>
+              <div class="lock-title">Session-Only Card Security</div>
+              <div class="lock-sub">Card info is kept strictly in RAM while the app runs — never written to disk, never logged, and never included when you share the app!</div>
+            </div>
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="panel" style="margin-top:0;">
+            <h2 class="panel-title">Age Verification Card (Session-Only)</h2>
+            <p class="panel-sub">Kept strictly in RAM while the app is open. Never written to disk or printed in logs.</p>
+            <label for="c-num">Card Number</label>
+            <input type="text" id="c-num" placeholder="1234 5678 9012 3456" autocomplete="off">
+            <div class="row">
+              <div class="grow"><label for="c-exp">MM/YY</label><input type="text" id="c-exp" placeholder="08/29" autocomplete="off"></div>
+              <div class="grow"><label for="c-cvc">CVC</label><input type="password" id="c-cvc" placeholder="123" autocomplete="off"></div>
+              <div class="grow"><label for="c-zip">ZIP</label><input type="text" id="c-zip" placeholder="10001" autocomplete="off"></div>
+            </div>
+            <label for="c-name">Name on Card</label>
+            <input type="text" id="c-name" placeholder="Cardholder Name" autocomplete="off">
+            <div class="btnrow">
+              <button class="btn primary" id="c-save">Save Card (In-Memory)</button>
+              <button class="btn" id="c-clear">Clear Card</button>
+              <span class="muted" id="c-msg"></span>
+            </div>
+          </div>
+
+          <div class="panel" style="margin-top:0;">
+            <div class="panel-head" style="margin-bottom:8px;">
+              <div>
+                <h2 class="panel-title">Smart Invite Pool (Auto-Detect &amp; Auto-Switch)</h2>
+                <p class="panel-sub">No hardcoded limits! Leave <b>Max Uses</b> blank for <b>live auto-detection</b> — when Muse says a code is full, it auto-switches immediately.</p>
+              </div>
+              <span class="pill created" id="pool-summary-pill">Auto</span>
+            </div>
+            <div class="row">
+              <div class="grow"><label for="inv-input">Invite Code</label><input type="text" id="inv-input" placeholder="e.g. ABCD1234"></div>
+              <div style="flex:0 0 110px;"><label for="inv-max">Max Uses (opt.)</label><input type="number" id="inv-max" placeholder="Auto" min="1" max="1000"></div>
+              <div style="flex:0 0 95px;"><label for="inv-prio">Priority</label><input type="number" id="inv-prio" value="10" min="0" max="999"></div>
+            </div>
+            <div class="row">
+              <div class="grow"><label for="inv-note">Note (optional)</label><input type="text" id="inv-note" placeholder="e.g. Priority account"></div>
+              <div style="flex:0 0 auto;"><button class="btn primary" id="inv-save">Add to Pool</button></div>
+              <div style="flex:0 0 auto;"><button class="btn" id="inv-legacy-preset" title="Mark as high-priority so it fills first">Priority Preset</button></div>
+            </div>
+            <div class="muted" id="inv-msg" style="margin-top:8px;"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Grab Invite Code from Existing Account</h2>
+              <p class="panel-sub">Already created 3 accounts without saving their codes? Enter an email below, click Grab, log in once — we auto-extract and add it to the pool!</p>
+            </div>
+            <span class="pill" id="harvest-pill">Ready</span>
+          </div>
+          <div class="row">
+            <div class="grow"><label for="harv-email">Existing Account Email</label><input type="email" id="harv-email" placeholder="y.ourname@atomicmail.io"></div>
+            <div style="flex:0 0 120px;"><label for="harv-max">Max Uses (opt.)</label><input type="number" id="harv-max" placeholder="Auto" min="1" max="1000"></div>
+            <div style="flex:0 0 auto;"><button class="btn primary" id="harv-btn">Open &amp; Grab Code</button></div>
+          </div>
+          <div class="muted" id="harv-msg" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Active &amp; Used Invite Pool</h2>
+              <p class="panel-sub">Highest priority active code is always used first. New account codes are auto-added with 3 uses.</p>
+            </div>
+            <button class="btn sm" id="pool-refresh">Refresh Pool</button>
+          </div>
+          <div class="table-wrap" style="max-height:260px;">
+            <table>
+              <thead><tr><th>Code</th><th>Used / Max</th><th>Priority</th><th>Source</th><th>Status</th><th>Actions</th></tr></thead>
+              <tbody id="pool-body"><tr><td colspan="6" class="muted">No invite codes in pool yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: SETTINGS (.env) -->
+      <div class="tab-pane" id="tab-settings">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+          <button class="btn sm" data-jump="overview">← Back to Overview</button>
+          <span class="muted">Advanced live configuration — changes apply immediately</span>
+          <button class="btn sm primary" data-jump="overview">Done →</button>
+        </div>
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Live <code>.env</code> Settings</h2>
+              <p class="panel-sub">Saved directly to <code>.env</code> and applied immediately without restarting the app.</p>
+            </div>
+            <button class="btn primary" id="env-save">Save Settings</button>
+          </div>
+          <div class="grid-3">
+            <div><label for="e_CREATOR_GMAIL">Creation Gmail (<code>CREATOR_GMAIL</code>)</label><input type="email" id="e_CREATOR_GMAIL" placeholder="your-creation@gmail.com"></div>
+            <div><label for="e_GOOGLE_OAUTH_CLIENT_ID">Google OAuth Client ID</label><input type="text" id="e_GOOGLE_OAUTH_CLIENT_ID"></div>
+            <div><label for="e_GOOGLE_OAUTH_CLIENT_SECRET">Google OAuth Client Secret</label><input type="password" id="e_GOOGLE_OAUTH_CLIENT_SECRET"></div>
+            <div><label for="e_SURFSHARK_USER">VPN Username (Proton / Surfshark / VPNBook)</label><input type="text" id="e_SURFSHARK_USER"></div>
+            <div><label for="e_SURFSHARK_PASS">VPN Password</label><input type="password" id="e_SURFSHARK_PASS"></div>
+            <div><label for="e_OPENVPN_BIN">OpenVPN Binary Path</label><input type="text" id="e_OPENVPN_BIN" placeholder="C:\Program Files\OpenVPN\bin\openvpn.exe"></div>
+            <div><label for="e_VPN_COUNTRIES">VPN Country Priority</label><input type="text" id="e_VPN_COUNTRIES" placeholder="us,ca,jp,sg,mx,au,gb"></div>
+            <div><label for="e_OTP_POLL_MS">OTP Poll Interval (ms)</label><input type="number" id="e_OTP_POLL_MS" placeholder="1500" min="500" max="15000"></div>
+            <div><label for="e_VPN_CONNECT_TIMEOUT_MS">VPN Connect Timeout (ms)</label><input type="number" id="e_VPN_CONNECT_TIMEOUT_MS" placeholder="30000" min="10000" max="120000"></div>
+          </div>
+          <div class="muted" id="env-msg" style="margin-top:10px;"></div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Reset &amp; Maintenance</h2>
+              <p class="panel-sub">Clean up old failed/test data, reset OTP cooldowns, or clear logs so your stats reflect only real accounts.</p>
+            </div>
+            <button class="btn primary sm" id="rst-safe-all">Quick Clean (Keep Created)</button>
+          </div>
+          <div class="btnrow" style="margin-top:6px;">
+            <button class="btn" id="rst-failed">Clear Failed</button>
+            <button class="btn" id="rst-noncreated">Clear Pending/Non-Created</button>
+            <button class="btn" id="rst-cooldowns">Reset Gmail Cooldowns &amp; OTP Cache</button>
+            <button class="btn" id="rst-log">Clear Live Log</button>
+            <button class="btn" id="rst-inv-exhausted">Clear Exhausted Invites</button>
+            <button class="btn danger" id="rst-inv-all">Reset Invite Pool</button>
+            <button class="btn danger" id="rst-stats-all">Full Reset ALL Results</button>
+          </div>
+          <div class="muted" id="rst-msg" style="margin-top:10px;"></div>
+        </div>
+      </div>
+
+      <!-- TAB: RESULTS / MUSE ACCOUNTS MANAGER -->
+      <div class="tab-pane" id="tab-results">
+        <div class="kpi-grid" style="margin-bottom:14px;">
+          <div class="kpi"><div class="kpi-label">Created Accounts</div><div class="kpi-val ok" id="acc-created">0</div><div class="kpi-sub">Ready to use</div></div>
+          <div class="kpi"><div class="kpi-label">Est. Token Value</div><div class="kpi-val teal" id="acc-tokens">0B</div><div class="kpi-sub">1B/acct + pool referrals</div></div>
+          <div class="kpi"><div class="kpi-label">Needs Action</div><div class="kpi-val warn" id="acc-needs">0</div><div class="kpi-sub">Email change / removal</div></div>
+          <div class="kpi"><div class="kpi-label">Failed / Stopped</div><div class="kpi-val bad" id="acc-failed">0</div><div class="kpi-sub">Safe to clear &amp; retry</div></div>
+        </div>
+        <div class="panel" style="margin-top:0;">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">Muse Accounts Manager (<span id="results-count">0</span>)</h2>
+              <p class="panel-sub">Add existing accounts, edit tags/notes/invite codes inline, bulk-select actions, and export CSV/JSON anytime.</p>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+              <button class="btn sm primary" id="acc-toggle-add">+ Add Account</button>
+              <button class="btn sm" id="copy-emails">Copy Emails</button>
+              <button class="btn sm" id="copy-invites">Copy Invites</button>
+              <button class="btn sm danger" id="clear-failed">Clear Failed</button>
+              <a class="btn sm" href="/api/results.json" download="results.json">JSON</a>
+              <a class="btn sm" href="/api/results.csv" download="results.csv">CSV</a>
+            </div>
+          </div>
+
+          <!-- Inline Add Existing Account -->
+          <div id="acc-add-box" style="display:none;margin-bottom:12px;padding:12px;border-radius:12px;background:var(--surface-2);border:1px solid var(--border);">
+            <div class="row">
+              <div class="grow"><label for="add-gmail" style="margin-top:0;">Account Email</label><input type="email" id="add-gmail" placeholder="y.ourname@atomicmail.io"></div>
+              <div style="flex:0 0 130px;"><label for="add-code" style="margin-top:0;">Invite Code (opt.)</label><input type="text" id="add-code" placeholder="Auto if empty"></div>
+              <div style="flex:0 0 120px;"><label for="add-status" style="margin-top:0;">Status</label><select id="add-status"><option value="created">created</option><option value="sold">sold</option><option value="used">used</option><option value="created_needs_email_change">needs change</option></select></div>
+              <div style="flex:0 0 120px;"><label for="add-tag" style="margin-top:0;">Tag / Label</label><input type="text" id="add-tag" placeholder="Main / Fresh"></div>
+              <div class="grow"><label for="add-note" style="margin-top:0;">Note</label><input type="text" id="add-note" placeholder="Optional note"></div>
+              <div style="flex:0 0 auto;"><button class="btn sm primary" id="add-save-btn">Save Account</button></div>
+            </div>
+          </div>
+
+          <!-- Search / Filter / Sort -->
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px;">
+            <input type="text" id="results-search" placeholder="Search email, invite, tag, note…" style="flex:1;min-width:180px;height:34px;font-size:12.5px;">
+            <select id="results-filter" style="width:135px;height:34px;font-size:12.5px;">
+              <option value="all">All Status</option>
+              <option value="created">Created</option>
+              <option value="sold">Sold</option>
+              <option value="used">Used</option>
+              <option value="needs">Needs Action</option>
+              <option value="failed">Failed</option>
+              <option value="stopped">Stopped</option>
+            </select>
+            <select id="results-sort" style="width:140px;height:34px;font-size:12.5px;">
+              <option value="newest">Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
+              <option value="email">Sort: Email A–Z</option>
+              <option value="invite">Sort: Has Invite</option>
+              <option value="status">Sort: Status</option>
+            </select>
+          </div>
+
+          <!-- Live Bulk Action Bar -->
+          <div id="bulk-bar" style="display:none;margin-bottom:10px;padding:8px 12px;border-radius:11px;background:#eff6ff;border:1px solid #bfdbfe;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <span style="font-size:12.5px;font-weight:700;color:#1d4ed8;"><span id="bulk-count">0</span> selected</span>
+            <div style="display:flex;gap:6px;flex-wrap:wrap;">
+              <button class="btn sm" id="bulk-copy-mail">Copy Emails</button>
+              <button class="btn sm" id="bulk-copy-inv">Copy Invites</button>
+              <button class="btn sm" id="bulk-mark-sold">Mark Sold</button>
+              <button class="btn sm" id="bulk-mark-created">Mark Created</button>
+              <button class="btn sm danger" id="bulk-delete">Delete Selected</button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th style="width:32px;"><input type="checkbox" id="sel-all" style="accent-color:var(--accent);"></th><th>Mail</th><th>Status / Tag</th><th>Invite Code</th><th>Age</th><th>Note</th><th>Actions</th></tr></thead>
+              <tbody id="results-body"><tr><td colspan="7">No accounts yet.</td></tr></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
     </div>
   </main>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- Beginner Quick Guide Modal -->
+<div class="modal-bg" id="help-modal">
+  <div class="modal">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <h2>Quick Beginner Guide (Start in 3 Minutes)</h2>
+      <button class="btn sm" id="help-close">Close</button>
+    </div>
+    <p class="muted" style="margin:0 0 12px;">Never used an automation tool before? Just follow these 6 simple steps — no coding needed!</p>
+    <div class="help-step"><span class="help-badge">1</span><div><b>Add 1 Signup Gmail:</b> Paste your plain Gmail in Step 1 (e.g. <code>your-signup@gmail.com</code>). The app reuses this Gmail for signup and automatically removes it after transferring each account to AtomicMail.</div></div>
+    <div class="help-step"><span class="help-badge">2</span><div><b>Google OAuth (Auto Signup OTP):</b> Upload your downloaded <code>client_secret_*.json</code> file and click <b>Connect Gmail</b>. If you skip this, you can still type OTPs manually when asked.</div></div>
+    <div class="help-step"><span class="help-badge">3</span><div><b>Free US VPN (`.ovpn`):</b> Download free US OpenVPN files from ProtonVPN Free or VPNBook. Make sure you use your <b>OpenVPN/IKEv2 username &amp; password</b> (NOT your website login password for ProtonVPN!). Drag &amp; drop all files into the <b>VPN</b> tab.</div></div>
+    <div class="help-step"><span class="help-badge">4</span><div><b>Generate 200+ Target Emails:</b> Enter your AtomicMail address in Step 4 and click <b>Generate 200</b>. Every dot-variant delivers to your same AtomicMail inbox!</div></div>
+    <div class="help-step"><span class="help-badge">5</span><div><b>Connect AtomicMail Once:</b> Click <b>Open AtomicMail</b>, log in once, and leave that window open. The app grabs email-change OTPs in under 1 second.</div></div>
+    <div class="help-step"><span class="help-badge">6</span><div><b>Invite Pool &amp; Start Batch:</b> Add your 10-use legacy code (Priority 100) or grab codes from your already-created 3 accounts in <b>Card &amp; Invite</b>. Then click <b>Start Batch</b>!</div></div>
+    <div class="wiz-tip" style="margin-top:14px;margin-bottom:0;">
+      <b>💡 Stuck on Age Verification?</b> If you saved your card in <b>Card &amp; Invite</b> (stored locally on your laptop in <code>config/card-info.json</code>, gitignored and never logged), the app tries to auto-fill it. Otherwise it pauses safely, plays a gentle chime, and waits for you to finish and click <b>Resume Run</b>.
+    </div>
+  </div>
 </div>
 
 <script>
 const $ = (id) => document.getElementById(id);
 const logEl = $("log"), formErr = $("form-err");
-let lastLogCount = 0;
+let lastLog = [], lastResults = [], lastEmailItems = [];
+let wasPaused = false, wasOtp = false, wasRunning = false;
+
+const TAB_TITLES = {
+  overview: "Overview",
+  logs: "Live Log",
+  emails: "Emails Queue",
+  vpn: "VPN (.ovpn)",
+  accounts: "Gmail & OTP",
+  card: "Card & Invite",
+  settings: "Settings (.env)",
+  results: "Results & CSV",
+};
+
+function toast(msg) {
+  const el = $("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(window._toastT);
+  window._toastT = setTimeout(() => el.classList.remove("show"), 2600);
+}
+
+function escapeHtml(s) {
+  return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
 
 function fmtTime(iso) {
   try { return new Date(iso).toLocaleString(); } catch { return iso || ""; }
 }
 
+function pillClass(status) {
+  if (status === "created") return "created";
+  if (status === "failed") return "failed";
+  if (status === "stopped") return "stopped";
+  if (status === "pending") return "";
+  return "needs";
+}
+
+let currentTab = "overview";
+function switchTab(tab, updateHash = true) {
+  if (!TAB_TITLES[tab]) tab = "overview";
+  currentTab = tab;
+  document.querySelectorAll(".nav button[data-tab]").forEach((b) => b.classList.toggle("active", b.dataset.tab === tab));
+  document.querySelectorAll(".tab-pane").forEach((p) => p.classList.toggle("active", p.id === "tab-" + tab));
+  $("page-title").textContent = TAB_TITLES[tab] || "Dashboard";
+  const contentEl = document.querySelector(".content");
+  if (contentEl) contentEl.scrollTop = 0;
+  if (updateHash && location.hash !== "#" + tab) {
+    history.replaceState(null, "", "#" + tab);
+  }
+  try { sessionStorage.setItem("muse_active_tab", tab); } catch {}
+  if (tab === "emails") loadEmails(false);
+  if (tab === "vpn") loadOvpn();
+  if (tab === "card") loadInvitePool();
+  if (tab === "settings") loadEnv();
+  if (tab === "accounts") loadGmailPool();
+  if (tab === "overview") loadReadiness();
+  if (tab === "logs") loadDebugArtifacts();
+}
+
+window.addEventListener("hashchange", () => {
+  const h = (location.hash || "").replace(/^#/, "");
+  if (TAB_TITLES[h] && h !== currentTab) switchTab(h, false);
+});
+
+function notify(title, body) {
+  if (!$("notify-toggle").checked) return;
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.frequency.value = 660;
+    gain.gain.value = 0.08;
+    osc.connect(gain); gain.connect(ctx.destination);
+    osc.start(); osc.stop(ctx.currentTime + 0.16);
+  } catch {}
+  if ("Notification" in window && Notification.permission === "granted") {
+    try { new Notification(title, { body }); } catch {}
+  }
+}
+
+function openShotPreview(url) {
+  const m = $("shot-modal");
+  const img = $("shot-modal-img");
+  if (m && img) { img.src = url; m.classList.add("show"); }
+}
+
+function classifyLogLine(m) {
+  const msg = String(m || "");
+  if (/\[DEBUG\] Snapshot saved/i.test(msg)) return { ico: "📸", tag: "SHOT", cls: "", tCls: "t-shot" };
+  if (/\[DECISION\]/i.test(msg)) return { ico: "🧠", tag: "BRAIN", cls: "l-brain", tCls: "t-brain" };
+  if (/\[ROTATE\]/i.test(msg)) return { ico: "🔄", tag: "ROTATE", cls: "l-brain", tCls: "t-brain" };
+  if (/\[AUTO-MARK\]/i.test(msg)) return { ico: "🏷️", tag: "AUTO", cls: "l-ok", tCls: "t-ok" };
+  if (/\[PROMO\]/i.test(msg)) return { ico: "✨", tag: "PROMO", cls: "l-invite", tCls: "t-invite" };
+  if (/\[EMAIL-CHANGE:HEAL\]/i.test(msg)) return { ico: "🧹", tag: "HEAL", cls: "l-warn", tCls: "t-warn" };
+  if (/=== RUN START ===|— Account \d+\//i.test(msg)) return { ico: "🚀", tag: "START", cls: "l-vpn", tCls: "t-vpn" };
+  if (/Run finished|Old mail removed — account done|status.*created\b|Result account .*: created\b/i.test(msg)) return { ico: "✅", tag: "DONE", cls: "l-ok", tCls: "t-ok" };
+  if (/fail|error|timeout|denied|checkpoint|unauthorized|slow down|blocked|\[SIGNUP:ERROR\]/i.test(msg)) return { ico: "❌", tag: "ERROR", cls: "l-err", tCls: "t-err" };
+  if (/pause|warn|waiting for otp|action needed|cooldown|AUTO-PAUSE|STUCK ACCOUNT/i.test(msg)) return { ico: "⏸️", tag: "PAUSE", cls: "l-warn", tCls: "t-warn" };
+  if (/\[vpn\]|VPN:|VPN connected|VPN already ON|VPN off/i.test(msg)) return { ico: "🛡️", tag: "VPN", cls: "l-vpn", tCls: "t-vpn" };
+  if (/\[OTP|Fetching OTP|OTP found|Submitted code|confirmation code/i.test(msg)) return { ico: "🔑", tag: "OTP", cls: "l-otp", tCls: "t-otp" };
+  if (/\[INVITE|scratch card|redeemed|invite code/i.test(msg)) return { ico: "🎁", tag: "INVITE", cls: "l-invite", tCls: "t-invite" };
+  if (/\[EMAIL-CHANGE|\[REMOVE-OLD|Accounts Center|Contact info/i.test(msg)) return { ico: "📧", tag: "MAIL", cls: "l-vpn", tCls: "t-vpn" };
+  if (/\[OAUTH/i.test(msg)) return { ico: "🔐", tag: "OAUTH", cls: "l-otp", tCls: "t-otp" };
+  if (/\[TRACE\]/i.test(msg)) return { ico: "⏱️", tag: "TIME", cls: "", tCls: "" };
+  return { ico: "💬", tag: "INFO", cls: "", tCls: "" };
+}
+
+function buildLogRowHtml(l, compact = false) {
+  const m = String(l.msg || "");
+  const info = classifyLogLine(m);
+  const t = fmtTime(l.t).slice(11);
+  const pngMatch = m.match(/([A-Za-z0-9_.:-]+\.png)\b/);
+  const thumbHtml = (!compact && pngMatch)
+    ? "<img class='log-thumb' src='/api/debug/file?name=" + encodeURIComponent(pngMatch[1]) + "' alt='step' onclick='openShotPreview(this.src)' title='Click to zoom screenshot'>"
+    : "";
+  return "<div class='log-row " + info.cls + "'>" +
+    "<span class='log-ico'>" + info.ico + "</span>" +
+    "<span class='log-time'>" + escapeHtml(t) + "</span>" +
+    "<span class='log-tag " + info.tCls + "'>" + info.tag + "</span>" +
+    "<span class='log-msg'>" + escapeHtml(m) + "</span>" +
+    thumbHtml +
+    "</div>";
+}
+
+function renderLogs() {
+  const filter = $("log-filter").value;
+  const filtered = lastLog.filter((l) => {
+    const m = l.msg || "";
+    if (filter === "vpn") return /vpn|openvpn|location|waitlist/i.test(m);
+    if (filter === "otp") return /otp|code|atomicmail|gmail|inbox/i.test(m);
+    if (filter === "invite") return /invite|scratch|redeem|1b|tokens/i.test(m);
+    if (filter === "brain") return /\[DECISION\]|\[ROTATE\]|\[AUTO-MARK\]/i.test(m);
+    if (filter === "shot") return /\[DEBUG\] Snapshot saved|\.png/i.test(m);
+    if (filter === "err") return /fail|error|stopped|timeout|denied|refused|checkpoint|slow down/i.test(m);
+    return true;
+  });
+  logEl.innerHTML = filtered.length ? filtered.map((l) => buildLogRowHtml(l, false)).join("") : "<div class='muted' style='padding:14px;'>Waiting for activity… ✨</div>";
+  if ($("log-autoscroll").checked) logEl.scrollTop = logEl.scrollHeight;
+
+  const lp = $("log-preview");
+  const prev = lastLog.slice(-14);
+  lp.innerHTML = prev.length ? prev.map((l) => buildLogRowHtml(l, true)).join("") : "<div class='muted' style='padding:10px;'>Waiting…</div>";
+  lp.scrollTop = lp.scrollHeight;
+}
+
+function renderEmails() {
+  const q = ($("emails-search").value || "").trim().toLowerCase();
+  const f = $("emails-filter").value;
+  const rows = lastEmailItems.filter((it) => {
+    if (q && !it.email.toLowerCase().includes(q) && !(it.inviteCode || "").toLowerCase().includes(q)) return false;
+    if (f !== "all" && it.status !== f) return false;
+    return true;
+  });
+  $("emails-body").innerHTML = rows.length ? rows.map((it) =>
+    "<tr><td style='font-family:var(--mono);font-size:12px;'>" + escapeHtml(it.email) +
+    "</td><td><span class='pill " + pillClass(it.status) + "'>" + escapeHtml(it.status) +
+    "</span></td><td>" + (it.inviteCode ? "<code style='cursor:pointer' onclick='copyText(" + JSON.stringify(it.inviteCode) + ")'>" + escapeHtml(it.inviteCode) + "</code>" : "—") + "</td></tr>"
+  ).join("") : "<tr><td colspan='3' class='muted'>No matching emails.</td></tr>";
+}
+
+const selectedRows = new Set();
+let lastRenderedRows = [];
+function rowKey(r) { return String(r.gmail || "").toLowerCase() + "|" + String(r.finishedAt || ""); }
+function resultsDigest(list) {
+  return (list || []).map((r) => rowKey(r) + "|" + (r.status || "") + "|" + (r.inviteCode || "") + "|" + (r.inviteLink || "") + "|" + (r.tag || "") + "|" + (r.note || "")).join(";");
+}
+let lastResultsDigest = "";
+
+function updateBulkBar() {
+  const n = selectedRows.size;
+  if ($("bulk-count")) $("bulk-count").textContent = n;
+  if ($("bulk-bar")) $("bulk-bar").style.display = n > 0 ? "flex" : "none";
+}
+
+function getSelectedObjects() {
+  return lastResults.filter((r) => selectedRows.has(rowKey(r)));
+}
+
+function renderResults() {
+  const q = ($("results-search").value || "").trim().toLowerCase();
+  const f = $("results-filter").value;
+  const sortBy = ($("results-sort") && $("results-sort").value) || "newest";
+  const createdN = lastResults.filter((r) => r.status === "created").length;
+  const needsN = lastResults.filter((r) => /^created_needs_/.test(r.status || "")).length;
+  const failedN = lastResults.filter((r) => r.status === "failed" || r.status === "stopped").length;
+  if ($("acc-created")) $("acc-created").textContent = createdN;
+  if ($("acc-needs")) $("acc-needs").textContent = needsN;
+  if ($("acc-failed")) $("acc-failed").textContent = failedN;
+  if ($("acc-tokens")) $("acc-tokens").textContent = (createdN + Number(window._poolRem || 0)) + "B";
+
+  let rows = lastResults.filter((r) => {
+    if (q) {
+      const hay = [r.gmail, r.inviteCode, r.tag, r.note, r.error, r.vpnLocation].join(" ").toLowerCase();
+      if (!hay.includes(q)) return false;
+    }
+    if (f === "needs") return /^created_needs_/.test(r.status || "");
+    if (f !== "all" && r.status !== f) return false;
+    return true;
+  });
+
+  if (sortBy === "newest") rows.sort((a, b) => String(b.finishedAt || b.createdAt || "").localeCompare(String(a.finishedAt || a.createdAt || "")));
+  else if (sortBy === "oldest") rows.sort((a, b) => String(a.finishedAt || a.createdAt || "").localeCompare(String(b.finishedAt || b.createdAt || "")));
+  else if (sortBy === "email") rows.sort((a, b) => String(a.gmail || "").localeCompare(String(b.gmail || "")));
+  else if (sortBy === "invite") rows.sort((a, b) => (b.inviteCode ? 1 : 0) - (a.inviteCode ? 1 : 0));
+  else if (sortBy === "status") rows.sort((a, b) => String(a.status || "").localeCompare(String(b.status || "")));
+
+  lastRenderedRows = rows.slice(0, 300);
+  $("results-body").innerHTML = lastRenderedRows.length ? lastRenderedRows.map((r) => {
+    const k = rowKey(r);
+    const checked = selectedRows.has(k) ? " checked" : "";
+    const ageH = r.createdAt ? Math.round((Date.now() - Date.parse(r.createdAt)) / 3600000) : null;
+    const ageTag = ageH === null ? "—" : (ageH < 48 ? `<span class="pill created">${ageH}h Fresh</span>` : `<span class="pill">${ageH}h</span>`);
+    const safeMail = JSON.stringify(r.gmail || "");
+    const safeTime = JSON.stringify(r.finishedAt || "");
+    const safeKey = JSON.stringify(k);
+    const tagBadge = r.tag ? ` <span class="pill" style="background:#fff5ec;border-color:#fed7aa;color:#c2410c;">${escapeHtml(r.tag)}</span>` : "";
+    const inviteCell = r.inviteCode
+      ? "<code style='cursor:pointer' onclick='copyText(" + JSON.stringify(r.inviteCode) + ")'>" + escapeHtml(r.inviteCode) + "</code>" +
+        (r.inviteLink ? " <button class='btn sm' title='" + escapeHtml(r.inviteLink) + "' onclick='copyText(" + JSON.stringify(r.inviteLink) + ")'>Link</button>" : "")
+      : "<button class='btn sm' onclick='editResult(" + safeMail + "," + safeTime + ")'>+ Code</button>";
+    return "<tr><td><input type='checkbox' class='row-chk' data-k='" + escapeHtml(k) + "'" + checked + " style='accent-color:var(--accent);'></td>" +
+      "<td style='font-family:var(--mono);font-size:12px;'>" + escapeHtml(r.gmail) +
+      "</td><td><span class='pill " + pillClass(r.status) + "'>" + escapeHtml(r.status) + "</span>" + tagBadge +
+      "</td><td>" + inviteCell +
+      "</td><td>" + ageTag +
+      "</td><td class='muted' style='max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' title='" + escapeHtml(r.note || r.error || "") + "'>" + escapeHtml(r.note || r.error || "—") +
+      "</td><td style='display:flex;gap:4px;flex-wrap:wrap;'>" +
+      "<button class='btn sm' onclick='copyText(" + safeMail + ")'>Copy</button>" +
+      "<button class='btn sm' onclick='editResult(" + safeMail + "," + safeTime + ")'>Edit</button>" +
+      (!r.inviteCode && (r.status === "created" || /^created_needs_/.test(r.status || "")) ? "<button class='btn sm' onclick='jumpHarvest(" + safeMail + ")'>Grab</button>" : "") +
+      "<button class='btn sm danger' onclick='deleteResult(" + safeMail + "," + safeTime + ")'>×</button></td></tr>";
+  }).join("") : "<tr><td colspan='7' class='muted'>No matching accounts.</td></tr>";
+
+  $("results-body").querySelectorAll(".row-chk").forEach((cb) => {
+    cb.onchange = () => {
+      if (cb.checked) selectedRows.add(cb.dataset.k);
+      else selectedRows.delete(cb.dataset.k);
+      updateBulkBar();
+    };
+  });
+  updateBulkBar();
+}
+
+window.editResult = async (gmail, finishedAt) => {
+  const row = lastResults.find((r) => String(r.gmail || "").toLowerCase() === String(gmail || "").toLowerCase() && (!finishedAt || r.finishedAt === finishedAt));
+  if (!row) return;
+  const inviteCode = prompt("Invite code for " + gmail + " (leave blank to keep empty):", row.inviteCode || "");
+  if (inviteCode === null) return;
+  const status = prompt("Status (created / sold / used / created_needs_email_change / failed):", row.status || "created");
+  if (status === null) return;
+  const tag = prompt("Tag / label (e.g. Main, Fresh, Sold, Keep):", row.tag || "");
+  if (tag === null) return;
+  const note = prompt("Note:", row.note || "");
+  if (note === null) return;
+  const r = await fetch("/api/results", {
+    method: "PATCH", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ gmail, finishedAt, patch: { inviteCode: inviteCode.trim().toUpperCase(), status: status.trim() || row.status, tag: tag.trim(), note: note.trim() } }),
+  });
+  if (r.ok) { toast("Updated " + gmail); fetchStatus(); loadInvitePool(); }
+};
+
+window.jumpHarvest = (email) => {
+  switchTab("card");
+  $("harv-email").value = email;
+  $("harv-email").focus();
+  toast("Click Open & Grab Code for " + email);
+};
+
+window.deleteResult = async (gmail, finishedAt) => {
+  await fetch("/api/results?gmail=" + encodeURIComponent(gmail) + "&finishedAt=" + encodeURIComponent(finishedAt || ""), { method: "DELETE" });
+  selectedRows.delete(String(gmail || "").toLowerCase() + "|" + String(finishedAt || ""));
+  toast("Removed " + gmail);
+  fetchStatus();
+  loadEmails(false);
+};
+
+window.copyText = (text) => {
+  navigator.clipboard.writeText(text).then(() => toast("Copied: " + text)).catch(() => {});
+};
+
 async function fetchStatus() {
   try {
-    const r = await fetch("/api/status");
-    const s = await r.json();
-    $("run-state").textContent = s.running ? "Running" : "Idle";
-    $("run-current").textContent = s.current ? ("Account " + s.current.index + "/" + s.current.total) : "";
-    $("side-run-text").textContent = s.running ? "Running" : "Idle";
-    $("side-run").classList.toggle("running", !!s.running);
-    $("gmail-creator").textContent = s.gmailConnected.creator ? "Connected" : "Not connected";
-    $("gmail-creator").className = "value " + (s.gmailConnected.creator ? "ok" : "bad");
-    $("gmail-creator-hint").textContent = s.creatorGmail
-      ? (s.creatorGmail + " — signup Gmail")
-      : "Set CREATOR_GMAIL in .env";
-    // Domain-mail codes come from HM Inbox (no Gmail token);
-    // the legacy OTP Gmail only matters for old-domain mails.
-    const hmOn = !s.hmInbox || s.hmInbox.enabled;
-    $("gmail-otp").textContent = hmOn ? "HM Inbox" : (s.gmailConnected.otp ? "Connected" : "Not connected");
-    $("gmail-otp").className = "value " + (hmOn || s.gmailConnected.otp ? "ok" : "bad");
-    $("gmail-otp-hint").textContent = hmOn
-      ? "hminbox.bond — Shared addresses only"
-      : (s.otpInbox ? (s.otpInbox + " — legacy OTP inbox") : "Set FORWARD_GMAIL in .env");
-    $("created-count").textContent = s.createdCount + " / " + s.resultsCount;
-    $("working-loc").textContent = s.workingLocation ? ("VPN: " + s.workingLocation) : "";
-    $("start").disabled = s.running;
-    $("stop").disabled = !s.running;
+    const s = await (await fetch("/api/status")).json();
+    const running = !!s.running;
+    const paused = !!s.pendingPause;
+
+    if (paused && !wasPaused) notify("Action Needed", s.pendingPause.reason);
+    if (s.pendingOtp && !wasOtp) notify("OTP Required", "Enter 6-digit OTP for " + s.pendingOtp.address);
+    if (wasRunning && !running) {
+      notify("Batch Finished", s.createdCount + " created.");
+      const db = $("batch-done-bar");
+      if (db) {
+        db.style.display = "flex";
+        $("batch-done-text").textContent = s.createdCount + " created out of " + s.resultsCount + " processed.";
+      }
+    }
+    if (!wasRunning && running) {
+      const db = $("batch-done-bar");
+      if (db) db.style.display = "none";
+    }
+    wasPaused = paused; wasOtp = !!s.pendingOtp; wasRunning = running;
+
+    $("run-state").textContent = paused ? "Paused" : (running ? "Running" : "Idle");
+    $("run-current").textContent = s.current ? ("Account " + s.current.index + "/" + s.current.total + " — " + s.current.gmail) : "Ready to start";
+    $("side-run-text").textContent = paused ? "Paused" : (running ? "Running" : "Idle");
+    $("side-run").classList.toggle("running", running);
+
+    const pill = $("top-pill");
+    pill.textContent = paused ? "Paused" : (running ? "Running" : "Idle");
+    pill.className = "status-pill " + (paused ? "paused" : (running ? "running" : ""));
+    const hb = $("hero-badge");
+    if (hb) hb.textContent = paused ? "⏸ Waiting for you" : (running ? "🚀 Creating magic…" : "✨ Fast Mode Ready");
+
+    $("gmail-creator").textContent = s.gmailConnected.creator ? "Connected" : "Offline";
+    $("gmail-creator").className = "kpi-val " + (s.gmailConnected.creator ? "ok" : "bad");
+    const gpTotal = (s.gmailPool && s.gmailPool.total) || 0;
+    const gpReady = (s.gmailPool && s.gmailPool.readyCount) || 0;
+    $("gmail-creator-hint").textContent = s.creatorGmail ? (s.creatorGmail + " — signup Gmail" + (gpTotal > 1 ? ` (${gpReady}/${gpTotal} ready)` : "")) : "Set CREATOR_GMAIL in Settings";
+    if ($("creator-conn-pill")) {
+      $("creator-conn-pill").textContent = s.gmailConnected.creator ? "Connected" : "Offline";
+      $("creator-conn-pill").className = "pill " + (s.gmailConnected.creator ? "created" : "needs");
+    }
+
+    const am = s.atomicMail || { connected: !!s.atomicMailConnected, loggedIn: false };
+    $("am-card").textContent = am.connected ? (am.loggedIn ? "Ready" : "Login") : "Offline";
+    $("am-card").className = "kpi-val " + (am.connected ? (am.loggedIn ? "ok" : "warn") : "bad");
+    $("am-card-hint").textContent = am.connected ? (am.loggedIn ? "500ms fast polling active" : "Finish login in browser") : "Connect once for 500ms OTP";
+    if ($("am-conn-pill")) {
+      $("am-conn-pill").textContent = am.connected ? (am.loggedIn ? "Ready" : "Login Needed") : "Offline";
+      $("am-conn-pill").className = "pill " + (am.connected && am.loggedIn ? "created" : "needs");
+    }
+    window._poolRem = (s.invitePool && s.invitePool.totalRemainingUses) || 0;
+    window._poolAuto = (s.invitePool && s.invitePool.autoCount) || 0;
+
+    const queueTotal = (s.emailList && s.emailList.available) ? (s.emailList.total + s.createdCount - (s.emailList.created || 0)) : s.resultsCount;
+    $("created-count").textContent = s.createdCount + " / " + Math.max(s.createdCount, queueTotal);
+    $("badge-results").textContent = s.createdCount;
+    const totalVpnLocs = (s.vpnCountries || []).reduce((sum, c) => sum + (c.count || 0), 0);
+    if ($("badge-vpn")) $("badge-vpn").textContent = totalVpnLocs;
+    const breakdown = [];
+    if (s.pendingChangeCount) breakdown.push(s.pendingChangeCount + " pending");
+    if (s.failedCount) breakdown.push(s.failedCount + " failed");
+    if (s.stoppedCount) breakdown.push(s.stoppedCount + " stopped");
+    $("working-loc").textContent = (s.workingLocation ? ("VPN: " + s.workingLocation) : "VPN standby") + (breakdown.length ? " • " + breakdown.join(", ") : "");
+    $("inv-card").textContent = s.initialInviteCode || "None";
+    $("card-hint").textContent = "Card: " + (s.hasCardInfo ? ("Saved locally" + (s.cardLast4 ? " (•••• " + s.cardLast4 + ")" : "")) : "Not set");
+
+    $("start").disabled = running || !lastReady.canStart;
+    if (!running && lastReady.canStart) $("start").textContent = "Start Batch";
+    $("stop").disabled = !running;
+    const pt = $("pause-top");
+    if (pt) {
+      pt.style.display = running ? "inline-flex" : "none";
+      pt.textContent = (s.paused || paused) ? "Resume" : "Pause";
+    }
+
     if (s.emailList && s.emailList.available) {
-      $("email-list-status").textContent =
-        "email.txt: " + s.emailList.total + " mail(s)" +
-        (s.emailList.created ? (" — " + s.emailList.created + " done, " + s.emailList.remaining + " left") : " — none done");
+      $("badge-emails").textContent = s.emailList.remaining;
+      $("email-list-status").textContent = "email.txt: " + s.emailList.total + " mail(s) — " + s.emailList.created + " done, " + s.emailList.remaining + " left";
+      const pct = s.emailList.total ? Math.round((s.emailList.created / s.emailList.total) * 100) : 0;
+      $("progress-fill").style.width = pct + "%";
+      $("progress-text").textContent = pct + "% complete (" + s.emailList.created + "/" + s.emailList.total + ")";
     } else if (s.emailList) {
       $("email-list-status").textContent = "email.txt: " + s.emailList.error;
     }
+
+    const attempts = (s.createdCount || 0) + (s.failedCount || 0);
+    const rate = attempts ? Math.round(((s.createdCount || 0) / attempts) * 100) : null;
+    $("success-rate").textContent = "Success rate: " + (rate === null ? "—" : rate + "% (" + (s.createdCount || 0) + " ok / " + (s.failedCount || 0) + " failed)");
+
+    $("pause-box").classList.toggle("show", paused);
+    if (paused) $("pause-reason").textContent = s.pendingPause.reason;
+
+    $("otp-box").classList.toggle("show", !!s.pendingOtp);
     if (s.pendingOtp) {
-      $("otp-box").style.display = "block";
       $("otp-what").textContent = "Code for " + s.pendingOtp.address + " (" + s.pendingOtp.purpose + ") — " + Math.max(0, Math.round((s.pendingOtp.deadlineMs - Date.now()) / 1000)) + "s left.";
-    } else {
-      $("otp-box").style.display = "none";
     }
-    // VPN country picker: one checkbox per country that has .ovpn
-    // files, in priority order; checked = in this run's selection.
+
     const box = $("countries");
     const key = JSON.stringify((s.vpnCountries || []).map((c) => c.code + ":" + c.count)) + "|" + JSON.stringify(s.selectedCountries || []);
     if (box.dataset.key !== key) {
@@ -296,28 +1505,171 @@ async function fetchStatus() {
         const checked = (s.selectedCountries || []).includes(c.code) ? " checked" : "";
         const off = c.count > 0 ? "" : " disabled";
         return "<label class='" + (c.count > 0 ? "" : "off") + "'><input type='checkbox' value='" + c.code + "'" + checked + off + "> " + escapeHtml(c.name) + " (" + c.count + ")</label>";
-      }).join("") || "<span class='note'>No .ovpn files — add them to config/ovpn/.</span>";
+      }).join("") || "<span class='muted'>No .ovpn files yet.</span>";
     }
-    if (s.log.length !== lastLogCount) {
-      lastLogCount = s.log.length;
-      logEl.innerHTML = s.log.map((l) => '<span class="t">' + fmtTime(l.t).slice(11) + '</span> ' + escapeHtml(l.msg)).join("\n");
-      logEl.scrollTop = logEl.scrollHeight;
+
+    if (s.log.length !== lastLog.length) {
+      lastLog = s.log;
+      renderLogs();
     }
-    $("results-count").textContent = s.results.length;
-    const body = $("results-body");
-    if (s.results.length) {
-      body.innerHTML = s.results.slice(-50).reverse().map((r) => "<tr><td>" + escapeHtml(r.gmail) + "</td><td><span class='pill " + (r.status === "created" ? "created" : r.status === "failed" ? "failed" : "") + "'>" + escapeHtml(r.status) + "</span></td><td>" + (r.createdAt ? fmtTime(r.createdAt) : "—") + "</td><td>" + escapeHtml(r.vpnLocation || "—") + "</td><td>" + escapeHtml(r.error || "") + "</td></tr>").join("");
+    const nextDigest = resultsDigest(s.results);
+    if (nextDigest !== lastResultsDigest) {
+      lastResults = s.results;
+      lastResultsDigest = nextDigest;
+      $("results-count").textContent = s.results.length;
+      renderResults();
     }
-  } catch (e) { /* server restarting — retry next poll */ }
+  } catch {}
 }
 
-function escapeHtml(s) {
-  return String(s || "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+let lastReady = { canStart: false, allReady: false, issues: [], warnings: [] };
+let lastIssuesKey = "";
+let wasReady = true;
+
+async function loadReadiness() {
+  try {
+    const d = await (await fetch("/api/readiness")).json();
+    const okCount = d.checks.filter((c) => c.ok).length;
+    lastReady = d;
+    $("ready-pill").textContent = okCount + "/" + d.checks.length + " Ready";
+    $("ready-pill").className = "pill " + (d.canStart ? "created" : "needs");
+    updateWizard(d.checks, window._poolRem || 0);
+    $("checklist").innerHTML = "";
+
+    // Enforce global pre-flight issues banner + Start button guard
+    const blocking = d.issues || [];
+    const ib = $("issues-box");
+    const ip = $("issues-pills");
+    const startBtn = $("start");
+    if (blocking.length > 0) {
+      if (ib) ib.classList.add("show");
+      if ($("issues-title")) $("issues-title").textContent = "Cannot start yet — " + blocking.length + " step(s) offline or incomplete:";
+      if (ip) {
+        ip.innerHTML = blocking.map((c) =>
+          "<button class='btn sm' style='border-color:#fdba74;background:#fff;color:#9a3412;' data-fix='" + c.tab + "'>" + escapeHtml(c.label) + ": " + escapeHtml(c.detail) + " →</button>"
+        ).join("");
+        ip.querySelectorAll("button[data-fix]").forEach((b) => { b.onclick = () => switchTab(b.dataset.fix); });
+      }
+      if (startBtn && !wasRunning) {
+        startBtn.disabled = true;
+        startBtn.textContent = "Complete Setup (" + okCount + "/" + d.checks.length + ")";
+        startBtn.title = "Fix: " + blocking.map((c) => c.label).join(", ");
+      }
+      const key = blocking.map((c) => c.id).join(",");
+      if (window._readinessInitialized && wasReady && key !== lastIssuesKey) {
+        notify("Setup / Connection Issue", blocking[0].label + " — " + blocking[0].detail);
+        lastIssuesKey = key;
+      }
+      window._readinessInitialized = true;
+      wasReady = false;
+    } else {
+      window._readinessInitialized = true;
+      if (ib) ib.classList.remove("show");
+      if (startBtn && !wasRunning) {
+        startBtn.disabled = false;
+        startBtn.textContent = "Start Batch";
+        startBtn.title = "All required checks passed — ready to start!";
+      }
+      wasReady = true;
+      lastIssuesKey = "";
+    }
+  } catch {}
 }
 
+async function loadEmails(fillEditor = false) {
+  try {
+    const d = await (await fetch("/api/emails")).json();
+    $("emails-total").textContent = d.total || 0;
+    if (fillEditor) $("emails-text").value = d.raw || "";
+    $("emails-err").textContent = d.error || "";
+    lastEmailItems = d.items || [];
+    renderEmails();
+  } catch {}
+}
+
+async function loadOvpn() {
+  try {
+    const d = await (await fetch("/api/ovpn")).json();
+    $("badge-vpn").textContent = d.locationsCount || 0;
+    $("ovpn-status").textContent = d.files.length + " .ovpn file(s) uploaded (" + d.locationsCount + " recognized location(s)).";
+    $("ovpn-list").innerHTML = d.files.map((f) =>
+      "<div class='ovpn-item'><span>" + escapeHtml(f) + "</span><button class='btn sm danger' data-del='" + escapeHtml(f) + "'>Remove</button></div>"
+    ).join("");
+    $("ovpn-list").querySelectorAll("button[data-del]").forEach((btn) => {
+      btn.onclick = async () => {
+        await fetch("/api/ovpn?name=" + encodeURIComponent(btn.dataset.del), { method: "DELETE" });
+        toast("Removed " + btn.dataset.del);
+        loadOvpn(); loadReadiness(); fetchStatus();
+      };
+    });
+  } catch {}
+}
+
+const envKeys = [
+  "CREATOR_GMAIL", "GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET",
+  "SURFSHARK_USER", "SURFSHARK_PASS", "OPENVPN_BIN", "VPN_COUNTRIES",
+  "OTP_POLL_MS", "VPN_CONNECT_TIMEOUT_MS",
+];
+async function loadEnv() {
+  try {
+    const d = await (await fetch("/api/env")).json();
+    for (const k of envKeys) {
+      const el = $("e_" + k);
+      if (el && d[k] !== undefined) el.value = d[k];
+    }
+    const hasOAuth = Boolean(d.GOOGLE_OAUTH_CLIENT_ID && d.GOOGLE_OAUTH_CLIENT_SECRET);
+    if ($("oauth-keys-pill")) {
+      $("oauth-keys-pill").textContent = hasOAuth ? "OAuth Keys Loaded" : "Keys Missing";
+      $("oauth-keys-pill").className = "pill " + (hasOAuth ? "created" : "needs");
+    }
+    if (d.CREATOR_GMAIL && $("w-creator-gmail") && !$("w-creator-gmail").value) $("w-creator-gmail").value = d.CREATOR_GMAIL;
+    if (d.SURFSHARK_USER && $("w-vpn-user") && !$("w-vpn-user").value) $("w-vpn-user").value = d.SURFSHARK_USER;
+  } catch {}
+}
+
+async function uploadOvpnFiles(fileList) {
+  const list = [...(fileList || [])].filter((f) => f.name.toLowerCase().endsWith(".ovpn"));
+  if (!list.length) { toast("Select .ovpn files only."); return; }
+  $("ovpn-status").textContent = "Uploading " + list.length + " file(s)…";
+  const files = await Promise.all(list.map(async (f) => ({ name: f.name, content: await f.text() })));
+  const r = await fetch("/api/ovpn/upload", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ files }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (r.ok) {
+    const skipped = (d.skippedNames && d.skippedNames.length) ? (" (" + d.skippedNames.length + " skipped)") : "";
+    toast("Uploaded " + (d.saved || 0) + " .ovpn file(s)" + skipped + "!");
+    loadOvpn(); loadReadiness(); fetchStatus();
+  } else {
+    $("ovpn-status").textContent = d.error || "Upload failed.";
+  }
+}
+
+// Nav & jumps
+document.querySelectorAll(".nav button[data-tab]").forEach((b) => { b.onclick = () => switchTab(b.dataset.tab); });
+document.querySelectorAll("[data-jump]").forEach((b) => { b.onclick = () => switchTab(b.dataset.jump); });
+
+// Start / Stop / Resume / OTP
 $("start").addEventListener("click", async () => {
   formErr.textContent = "";
-  const countries = [...document.querySelectorAll("#countries input[type=checkbox]:checked")].map((c) => c.value);
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission().catch(() => {});
+  }
+  let countries = [...document.querySelectorAll("#countries input[type=checkbox]:checked")].map((c) => c.value);
+  if (!countries.length) {
+    // Fallback if user starts directly from Overview before visiting VPN tab
+    countries = [...document.querySelectorAll("#countries input[type=checkbox]:not(:disabled)")].map((c) => c.value);
+  }
+  if (!lastReady.canStart && lastReady.issues && lastReady.issues.length) {
+    const first = lastReady.issues[0];
+    const msg = "Complete setup first: " + lastReady.issues.map((i) => i.label).join(", ");
+    formErr.textContent = msg;
+    if ($("wiz-start-err")) $("wiz-start-err").textContent = msg;
+    toast(msg);
+    switchTab(first.tab);
+    return;
+  }
   const gapMinSec = Math.max(0, parseInt($("gap-min").value || "0", 10) || 0);
   const gapMaxSec = Math.max(0, parseInt($("gap-max").value || "0", 10) || 0);
   const r = await fetch("/api/start", {
@@ -325,38 +1677,583 @@ $("start").addEventListener("click", async () => {
     body: JSON.stringify({ countries, gapMinSec, gapMaxSec, headed: $("headed").checked }),
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) formErr.textContent = d.error || "Could not start.";
+  if (!r.ok) { formErr.textContent = d.error || "Could not start."; if ($("wiz-start-err")) $("wiz-start-err").textContent = d.error || "Could not start."; toast(d.error || "Could not start."); switchTab("overview"); }
+  else { if ($("wiz-start-err")) $("wiz-start-err").textContent = ""; toast("Batch started (" + d.total + " emails)"); switchTab("logs"); }
 });
-
-$("stop").addEventListener("click", async () => {
-  await fetch("/api/stop", { method: "POST" });
+$("stop").addEventListener("click", () => { fetch("/api/stop", { method: "POST" }); toast("Stopping run…"); });
+$("pause-top").addEventListener("click", () => {
+  const isResuming = $("pause-top").textContent === "Resume";
+  fetch(isResuming ? "/api/resume" : "/api/pause", { method: "POST" });
+  toast(isResuming ? "Resumed batch!" : "Pause requested…");
 });
+$("resume-btn").addEventListener("click", () => { fetch("/api/resume", { method: "POST" }); toast("Resumed!"); });
 
 $("otp-send").addEventListener("click", async () => {
   const code = $("otp-code").value.trim();
-  const r = await fetch("/api/otp", {
+  const r = await fetch("/api/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) toast(d.error || "Invalid OTP");
+  else { $("otp-code").value = ""; toast("OTP sent!"); }
+});
+$("otp-code").addEventListener("keydown", (e) => { if (e.key === "Enter") $("otp-send").click(); });
+
+// Log controls
+$("log-filter").onchange = renderLogs;
+$("log-copy").onclick = () => copyText(lastLog.map((l) => l.msg).join("\n"));
+$("log-clear").onclick = async () => { await fetch("/api/log/clear", { method: "POST" }); lastLog = []; renderLogs(); toast("Log cleared"); };
+
+async function loadDebugArtifacts() {
+  const box = $("debug-list");
+  if (!box) return;
+  try {
+    const d = await (await fetch("/api/debug")).json();
+    const items = d.artifacts || [];
+    const pngs = items.filter((it) => it.type === "png");
+    const jsonSet = new Set(items.filter((it) => it.type === "json").map((it) => it.name));
+    if (!pngs.length && !items.length) {
+      box.innerHTML = "<div class='muted'>No screenshots yet — Accounts 1 &amp; 2 automatically capture every step!</div>";
+      return;
+    }
+    const list = pngs.length ? pngs.slice(0, 40) : items.slice(0, 30);
+    box.innerHTML = list.map((it) => {
+      const url = "/api/debug/file?name=" + encodeURIComponent(it.name);
+      const label = it.name.replace(/^\d{4}-\d{2}-\d{2}T[\d-]+Z-/, "").replace(/\.(png|json)$/i, "");
+      const jsonName = it.name.replace(/\.png$/i, ".json");
+      const jsonLink = jsonSet.has(jsonName) ? "<a class='btn sm' href='/api/debug/file?name=" + encodeURIComponent(jsonName) + "' target='_blank'>DOM</a>" : "";
+      const imgHtml = it.type === "png" ? "<img src='" + url + "' loading='lazy' alt='" + escapeHtml(label) + "' onclick='openShotPreview(this.src)'>" : "";
+      return "<div class='shot-card'>" + imgHtml +
+        "<div class='shot-meta'><span class='shot-name' title='" + escapeHtml(it.name) + "'>📸 " + escapeHtml(label) + "</span>" +
+        "<div style='display:flex;gap:5px;'><button class='btn sm' onclick='openShotPreview(" + JSON.stringify(url) + ")'>Zoom</button>" + jsonLink + "</div></div></div>";
+    }).join("");
+  } catch {
+    box.innerHTML = "<div class='muted'>Could not load screenshots.</div>";
+  }
+}
+if ($("debug-refresh")) $("debug-refresh").onclick = loadDebugArtifacts;
+
+// Emails & Dot-trick Generator
+$("dot-gen-btn").onclick = async () => {
+  $("dot-err").textContent = "";
+  const r = await fetch("/api/emails/generate", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ code }),
+    body: JSON.stringify({ baseEmail: $("dot-base-email").value, count: $("dot-count").value, mode: $("dot-mode").value }),
   });
   const d = await r.json().catch(() => ({}));
-  if (!r.ok) formErr.textContent = d.error || "Could not send the code.";
-  else { $("otp-code").value = ""; formErr.textContent = ""; }
-});
+  if (!r.ok) $("dot-err").textContent = d.error || "Failed to generate";
+  else { toast("Generated " + d.generated + " emails (total: " + d.total + ")"); loadEmails(true); loadReadiness(); fetchStatus(); }
+};
+$("emails-save").onclick = async () => {
+  $("emails-err").textContent = "";
+  const r = await fetch("/api/emails", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ text: $("emails-text").value }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) $("emails-err").textContent = d.error || "Failed to save";
+  else { toast("Saved " + d.total + " unique emails!"); loadEmails(true); loadReadiness(); fetchStatus(); }
+};
+$("emails-reload").onclick = () => loadEmails(true);
+$("emails-search").oninput = renderEmails;
+$("emails-filter").onchange = renderEmails;
 
-$("otp-code").addEventListener("keydown", (e) => { if (e.key === "Enter") $("otp-send").click(); });
-$("connect-creator").addEventListener("click", () => { location.href = "/api/auth/gmail?which=creator"; });
-$("connect-otp").addEventListener("click", () => { location.href = "/api/auth/gmail?which=otp"; });
+// Prevent browser from navigating away if user drops a file anywhere
+window.addEventListener("dragover", (e) => e.preventDefault());
+window.addEventListener("drop", (e) => e.preventDefault());
 
-// Sidebar nav: highlight the clicked section.
-document.querySelectorAll(".nav a").forEach((a) => {
-  a.addEventListener("click", () => {
-    document.querySelectorAll(".nav a").forEach((x) => x.classList.remove("active"));
-    a.classList.add("active");
+// VPN dropzone + browse + folder + clear all
+const dz = $("ovpn-drop");
+let ovpnDragDepth = 0;
+$("ovpn-browse-btn").onclick = (e) => { e.stopPropagation(); $("ovpn-files").click(); };
+$("ovpn-folder-btn").onclick = (e) => { e.stopPropagation(); $("ovpn-folder").click(); };
+$("ovpn-clear-btn").onclick = async (e) => {
+  e.stopPropagation();
+  const r = await fetch("/api/ovpn/clear", { method: "POST" });
+  const d = await r.json().catch(() => ({}));
+  toast("Cleared " + (d.deleted || 0) + " .ovpn file(s).");
+  loadOvpn(); loadReadiness(); fetchStatus();
+};
+dz.onclick = (e) => { if (e.target === dz) $("ovpn-files").click(); };
+dz.ondragenter = (e) => { e.preventDefault(); ovpnDragDepth++; dz.classList.add("drag"); };
+dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("drag"); };
+dz.ondragleave = () => { ovpnDragDepth = Math.max(0, ovpnDragDepth - 1); if (!ovpnDragDepth) dz.classList.remove("drag"); };
+dz.ondrop = (e) => { e.preventDefault(); ovpnDragDepth = 0; dz.classList.remove("drag"); uploadOvpnFiles(e.dataTransfer.files); };
+$("ovpn-files").onchange = (e) => { uploadOvpnFiles(e.target.files); e.target.value = ""; };
+$("ovpn-folder").onchange = (e) => { uploadOvpnFiles(e.target.files); e.target.value = ""; };
+$("ovpn-refresh").onclick = () => { loadOvpn(); loadReadiness(); fetchStatus(); };
+
+// Google client_secret_*.json drag & drop upload
+async function uploadOAuthSecret(file) {
+  if (!file) return;
+  const text = await file.text();
+  const r = await fetch("/api/auth/gmail/upload-secret", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ json: text }),
   });
-});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) {
+    $("oauth-msg").textContent = d.error || "Invalid client_secret JSON file.";
+    toast(d.error || "Invalid JSON");
+    return;
+  }
+  $("oauth-msg").textContent = "Loaded OAuth Client ID: " + d.clientIdPreview + " — now click Connect Creation Gmail!";
+  toast("Google OAuth JSON saved live!");
+  loadEnv(); loadReadiness(); fetchStatus();
+}
+const odz = $("oauth-drop");
+$("oauth-browse-btn").onclick = (e) => { e.stopPropagation(); $("oauth-file").click(); };
+odz.onclick = (e) => { if (e.target === odz) $("oauth-file").click(); };
+odz.ondragover = (e) => { e.preventDefault(); odz.classList.add("drag"); };
+odz.ondragleave = () => odz.classList.remove("drag");
+odz.ondrop = (e) => { e.preventDefault(); odz.classList.remove("drag"); uploadOAuthSecret(e.dataTransfer.files[0]); };
+$("oauth-file").onchange = (e) => { uploadOAuthSecret(e.target.files[0]); e.target.value = ""; };
 
+// Gmail & AtomicMail — remember exact tab before leaving for Google OAuth!
+function startOAuth(url) {
+  try { sessionStorage.setItem("muse_return_tab", currentTab); } catch {}
+  location.href = url;
+}
+$("connect-creator").onclick = () => startOAuth("/api/auth/gmail?which=creator");
+$("connect-otp").onclick = () => startOAuth("/api/auth/gmail?which=otp");
+$("disconnect-creator").onclick = async () => {
+  await fetch("/api/auth/gmail/disconnect?which=creator", { method: "POST" });
+  toast("Creation Gmail disconnected.");
+  fetchStatus(); loadReadiness();
+};
+
+// Handle OAuth callback banner toast AND restore exact screen user came from!
+(function checkOAuthParam() {
+  const q = new URLSearchParams(location.search);
+  const g = q.get("gmail");
+  let savedTab = "";
+  try { savedTab = sessionStorage.getItem("muse_return_tab") || sessionStorage.getItem("muse_active_tab") || ""; } catch {}
+  const hashTab = (location.hash || "").replace(/^#/, "");
+  if (g) {
+    const msgs = {
+      connected_creator: "Creation Gmail connected successfully! ✨",
+      connected_otp: "Legacy OTP Inbox connected!",
+      no_oauth: "Drop your client_secret_*.json file first!",
+      denied: "Google sign-in was cancelled.",
+      bad_state: "OAuth session expired — try Connect again.",
+      failed: "Google OAuth failed — check Client ID/Secret.",
+    };
+    toast(msgs[g] || ("Gmail OAuth: " + g));
+    const returnTo = TAB_TITLES[savedTab] ? savedTab : "accounts";
+    try { sessionStorage.removeItem("muse_return_tab"); } catch {}
+    history.replaceState({}, "", "/#" + returnTo);
+    switchTab(returnTo, false);
+  } else if (TAB_TITLES[hashTab]) {
+    switchTab(hashTab, false);
+  } else if (TAB_TITLES[savedTab]) {
+    switchTab(savedTab, true);
+  }
+})();
+$("am-connect").onclick = async () => {
+  $("am-msg").textContent = "Opening AtomicMail window…";
+  const r = await fetch("/api/atomicmail/connect", { method: "POST" });
+  $("am-msg").textContent = r.ok ? "AtomicMail window open — log in once and leave it open." : "Could not open AtomicMail.";
+  fetchStatus(); loadReadiness();
+};
+$("am-disconnect").onclick = async () => {
+  await fetch("/api/atomicmail/disconnect", { method: "POST" });
+  $("am-msg").textContent = "Session closed.";
+  fetchStatus(); loadReadiness();
+};
+
+// Card & Invite
+$("c-save").onclick = async () => {
+  const r = await fetch("/api/card", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ number: $("c-num").value, expiry: $("c-exp").value, cvc: $("c-cvc").value, name: $("c-name").value, zip: $("c-zip").value }),
+  });
+  const d = await r.json().catch(() => ({}));
+  $("c-msg").textContent = r.ok && d.hasCardInfo ? ("Saved locally" + (d.last4 ? " (•••• " + d.last4 + ")" : "") + " — persists across restarts.") : "Cleared.";
+  toast(d.hasCardInfo ? "Card saved locally" : "Card cleared");
+  fetchStatus();
+};
+$("c-clear").onclick = async () => {
+  ["c-num", "c-exp", "c-cvc", "c-name", "c-zip"].forEach((id) => { $(id).value = ""; });
+  await fetch("/api/card", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+  $("c-msg").textContent = "Cleared.";
+  toast("Card cleared");
+  fetchStatus();
+};
+$("inv-legacy-preset").onclick = () => {
+  $("inv-max").value = "";
+  $("inv-prio").value = "100";
+  $("inv-note").value = "Priority account (auto-detect remaining)";
+  toast("High-priority auto-detect preset applied!");
+};
+
+$("inv-save").onclick = async () => {
+  const code = $("inv-input").value.trim();
+  if (!code) return toast("Enter an invite code first.");
+  const rawMax = $("inv-max").value.trim();
+  const r = await fetch("/api/invites", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      code,
+      maxUses: rawMax ? parseInt(rawMax, 10) : null,
+      priority: parseInt($("inv-prio").value || "10", 10) || 10,
+      note: $("inv-note").value.trim(),
+    }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("inv-msg").textContent = d.error || "Failed"; return; }
+  $("inv-input").value = "";
+  const cap = d.entry.maxUses !== null ? (d.entry.maxUses + " max") : "auto-detect";
+  $("inv-msg").textContent = "Added " + d.entry.code + " (" + cap + ", priority " + d.entry.priority + ")";
+  toast("Invite code added to pool!");
+  loadInvitePool();
+  fetchStatus();
+};
+
+async function loadInvitePool() {
+  try {
+    const d = await (await fetch("/api/invites")).json();
+    const parts = [];
+    if (d.totalRemainingUses > 0) parts.push(d.totalRemainingUses + " known left");
+    if (d.autoCount > 0) parts.push(d.autoCount + " auto");
+    $("pool-summary-pill").textContent = parts.length ? parts.join(" • ") : "Pool empty";
+    $("harvest-pill").textContent = d.harvesting ? "Harvesting…" : "Ready";
+    $("harvest-pill").className = "pill " + (d.harvesting ? "needs" : "created");
+    const items = d.items || [];
+    $("pool-body").innerHTML = items.length ? items.map((it) => {
+      const remTxt = it.status === "exhausted" ? "0 left" : (it.computedRemaining !== null && it.computedRemaining !== undefined ? (it.computedRemaining + " left" + (it.maxUses ? " / " + it.maxUses : "")) : (it.used + " used (auto)"));
+      return "<tr><td><code style='cursor:pointer' onclick='copyText(" + JSON.stringify(it.code) + ")'>" + escapeHtml(it.code) + "</code>" +
+      (it.inviteLink ? " <button class='btn sm' title='" + escapeHtml(it.inviteLink) + "' onclick='copyText(" + JSON.stringify(it.inviteLink) + ")'>Link</button>" : "") +
+      "</td>" +
+      "<td><b>" + remTxt + "</b></td>" +
+      "<td>" + it.priority + "</td>" +
+      "<td class='muted'>" + escapeHtml(it.sourceEmail || it.note || "Manual") + "</td>" +
+      "<td><span class='pill " + (it.status === "active" ? "created" : "failed") + "'>" + escapeHtml(it.status) + "</span></td>" +
+      "<td style='display:flex;gap:5px;'>" +
+      (it.status === "active" ? "<button class='btn sm' data-exh='" + escapeHtml(it.code) + "'>Exhaust</button>" : "") +
+      "<button class='btn sm danger' data-rm='" + escapeHtml(it.code) + "'>Delete</button></td></tr>";
+    }).join("") : "<tr><td colspan='6' class='muted'>No invite codes in pool yet.</td></tr>";
+    $("pool-body").querySelectorAll("button[data-exh]").forEach((b) => {
+      b.onclick = async () => {
+        await fetch("/api/invites/exhaust", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: b.dataset.exh }) });
+        toast("Marked " + b.dataset.exh + " exhausted");
+        loadInvitePool(); fetchStatus();
+      };
+    });
+    $("pool-body").querySelectorAll("button[data-rm]").forEach((b) => {
+      b.onclick = async () => {
+        await fetch("/api/invites?code=" + encodeURIComponent(b.dataset.rm), { method: "DELETE" });
+        toast("Removed " + b.dataset.rm);
+        loadInvitePool(); fetchStatus();
+      };
+    });
+  } catch {}
+}
+
+$("pool-refresh").onclick = loadInvitePool;
+
+$("harv-btn").onclick = async () => {
+  const email = $("harv-email").value.trim();
+  const rawMax = $("harv-max").value.trim();
+  const r = await fetch("/api/invites/harvest", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email, maxUses: rawMax ? parseInt(rawMax, 10) : null }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("harv-msg").textContent = d.error || "Could not start harvest"; toast(d.error || "Failed"); return; }
+  $("harv-msg").textContent = "Browser window opened — log in to grab the invite code automatically!";
+  toast("Harvester opened!");
+  loadInvitePool();
+};
+
+// Settings (.env)
+$("env-save").onclick = async () => {
+  const payload = {};
+  for (const k of envKeys) payload[k] = $("e_" + k).value;
+  const r = await fetch("/api/env", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
+  $("env-msg").textContent = r.ok ? "Saved & applied live!" : "Error saving settings.";
+  if (r.ok) { toast("Settings saved live!"); loadReadiness(); loadGmailPool(); fetchStatus(); }
+};
+
+// Multiple Main Gmail Accounts Pool UI
+async function loadGmailPool() {
+  try {
+    const d = await (await fetch("/api/gmails")).json();
+    if ($("gp-autoswitch")) $("gp-autoswitch").checked = d.autoSwitch !== false;
+    const items = d.items || [];
+    if (!$("gp-body")) return;
+    $("gp-body").innerHTML = items.length ? items.map((it) => {
+      const badge = it.effectiveStatus === "ready"
+        ? `<span class="pill created">${it.isActive ? "Active • Ready" : "Ready"}</span>`
+        : it.effectiveStatus === "cooldown"
+          ? `<span class="pill needs">Cooldown ${it.cooldownLeftSec}s</span>`
+          : `<span class="pill failed">Needs OAuth</span>`;
+      const activeTag = it.isActive && it.effectiveStatus !== "ready" ? ` <span class="pill" style="background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8;">Active</span>` : "";
+      const idEsc = escapeHtml(it.id);
+      return "<tr>" +
+        "<td style='font-family:var(--mono);font-size:12px;'><b>" + escapeHtml(it.email) + "</b>" + (it.label ? " <span class='muted'>(" + escapeHtml(it.label) + ")</span>" : "") + "</td>" +
+        "<td>" + badge + activeTag + "</td>" +
+        "<td>" + Number(it.usedCount || 0) + "</td>" +
+        "<td class='muted' style='max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;' title='" + escapeHtml(it.lastError || "") + "'>" + escapeHtml(it.lastError || "—") + "</td>" +
+        "<td style='display:flex;gap:4px;flex-wrap:wrap;'>" +
+        (!it.isActive ? `<button class='btn sm' data-gp-use='${idEsc}'>Use Now</button>` : "") +
+        `<button class='btn sm ${it.connected ? "" : "primary"}' data-gp-oauth='${idEsc}'>${it.connected ? "Reconnect" : "Connect OAuth"}</button>` +
+        (it.cooldownLeftSec > 0 ? `<button class='btn sm' data-gp-cd='${idEsc}'>Clear CD</button>` : "") +
+        `<button class='btn sm danger' data-gp-rm='${idEsc}'>×</button>` +
+        "</td></tr>";
+    }).join("") : "<tr><td colspan='5' class='muted'>No main Gmail accounts yet — add one above!</td></tr>";
+
+    $("gp-body").querySelectorAll("[data-gp-use]").forEach((b) => {
+      b.onclick = async () => {
+        const r = await fetch("/api/gmails/active", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.gpUse }) });
+        if (r.ok) { toast("Switched active Gmail!"); loadGmailPool(); loadReadiness(); fetchStatus(); }
+      };
+    });
+    $("gp-body").querySelectorAll("[data-gp-oauth]").forEach((b) => {
+      b.onclick = () => startOAuth("/api/auth/gmail?which=creator&account=" + encodeURIComponent(b.dataset.gpOauth));
+    });
+    $("gp-body").querySelectorAll("[data-gp-cd]").forEach((b) => {
+      b.onclick = async () => {
+        await fetch("/api/gmails/cooldown/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ id: b.dataset.gpCd }) });
+        toast("Cooldown cleared!"); loadGmailPool(); fetchStatus();
+      };
+    });
+    $("gp-body").querySelectorAll("[data-gp-rm]").forEach((b) => {
+      b.onclick = async () => {
+        if (!confirm("Remove this Gmail account from the pool?")) return;
+        await fetch("/api/gmails?id=" + encodeURIComponent(b.dataset.gpRm), { method: "DELETE" });
+        toast("Removed Gmail account."); loadGmailPool(); loadReadiness(); fetchStatus();
+      };
+    });
+  } catch {}
+}
+
+if ($("gp-add-btn")) {
+  $("gp-add-btn").onclick = async () => {
+    const email = $("gp-email").value.trim();
+    const label = $("gp-label").value.trim();
+    if (!email) return toast("Enter a Gmail address first.");
+    const r = await fetch("/api/gmails", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ email, label }) });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) { $("gp-msg").textContent = d.error || "Could not add Gmail."; return; }
+    $("gp-email").value = ""; $("gp-label").value = "";
+    $("gp-msg").textContent = "Added " + d.entry.email + " — click Connect OAuth next!";
+    toast("Added " + d.entry.email);
+    loadGmailPool(); loadReadiness(); fetchStatus();
+  };
+}
+if ($("gp-autoswitch")) {
+  $("gp-autoswitch").onchange = async (e) => {
+    await fetch("/api/gmails/autoswitch", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ enabled: e.target.checked }) });
+    toast("Auto-switch " + (e.target.checked ? "enabled" : "disabled"));
+  };
+}
+if ($("gp-reset-cd-btn")) {
+  $("gp-reset-cd-btn").onclick = async () => {
+    const r = await fetch("/api/gmails/cooldown/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({}) });
+    const d = await r.json().catch(() => ({}));
+    toast("Reset cooldowns (" + (d.reset || 0) + ") & OTP cache!");
+    loadGmailPool(); fetchStatus();
+  };
+}
+
+// Reset & Maintenance actions
+async function doReset(scope, label, askConfirm = false) {
+  if (askConfirm && !confirm(label + "? This cannot be undone.")) return;
+  const r = await fetch("/api/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ scope }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) { $("rst-msg").textContent = d.error || "Reset failed."; return; }
+  $("rst-msg").textContent = "Done: " + label;
+  toast(label + " ✓");
+  if (scope === "log" || scope === "all") { lastLog = []; renderLogs(); }
+  fetchStatus(); loadEmails(false); loadInvitePool(); loadGmailPool(); loadReadiness();
+}
+if ($("rst-safe-all")) $("rst-safe-all").onclick = () => doReset("all", "Quick clean (kept created accounts)");
+if ($("rst-failed")) $("rst-failed").onclick = () => doReset("failed", "Cleared failed rows");
+if ($("rst-noncreated")) $("rst-noncreated").onclick = () => doReset("non_created", "Cleared all non-created rows (kept created)", true);
+if ($("rst-cooldowns")) $("rst-cooldowns").onclick = () => doReset("cooldowns", "Reset Gmail cooldowns, OTP cache & VPN cache");
+if ($("rst-log")) $("rst-log").onclick = () => doReset("log", "Cleared live log");
+if ($("rst-inv-exhausted")) $("rst-inv-exhausted").onclick = () => doReset("invites_exhausted", "Cleared exhausted invite codes");
+if ($("rst-inv-all")) $("rst-inv-all").onclick = () => doReset("invites_all", "Reset ENTIRE invite pool", true);
+if ($("rst-stats-all")) $("rst-stats-all").onclick = () => doReset("stats_all", "FULL RESET all results & created rows", true);
+
+// Results filters, sorting, add existing & bulk actions
+$("results-search").oninput = renderResults;
+$("results-filter").onchange = renderResults;
+$("results-sort").onchange = renderResults;
+$("acc-toggle-add").onclick = () => {
+  const b = $("acc-add-box");
+  b.style.display = b.style.display === "none" ? "block" : "none";
+};
+$("add-save-btn").onclick = async () => {
+  const gmail = $("add-gmail").value.trim();
+  if (!gmail) return toast("Enter an account email first.");
+  const r = await fetch("/api/results/add", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      gmail,
+      inviteCode: $("add-code").value.trim(),
+      status: $("add-status").value,
+      tag: $("add-tag").value.trim(),
+      note: $("add-note").value.trim(),
+    }),
+  });
+  if (r.ok) {
+    ["add-gmail", "add-code", "add-tag", "add-note"].forEach((id) => { $(id).value = ""; });
+    $("acc-add-box").style.display = "none";
+    toast("Account added to Manager!");
+    fetchStatus(); loadInvitePool(); loadEmails(false);
+  }
+};
+$("sel-all").onchange = (e) => {
+  selectedRows.clear();
+  if (e.target.checked) lastRenderedRows.forEach((r) => selectedRows.add(rowKey(r)));
+  renderResults();
+};
+$("bulk-copy-mail").onclick = () => {
+  const mails = getSelectedObjects().map((r) => r.gmail).filter(Boolean);
+  if (mails.length) copyText(mails.join("\n"));
+};
+$("bulk-copy-inv").onclick = () => {
+  const codes = [...new Set(getSelectedObjects().map((r) => r.inviteCode).filter(Boolean))];
+  if (!codes.length) return toast("No invite codes on selected rows.");
+  copyText(codes.join("\n"));
+};
+async function runBulk(action, value) {
+  const items = getSelectedObjects().map((r) => ({ gmail: r.gmail, finishedAt: r.finishedAt }));
+  if (!items.length) return;
+  const r = await fetch("/api/results/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action, value, items }) });
+  const d = await r.json().catch(() => ({}));
+  selectedRows.clear();
+  $("sel-all").checked = false;
+  toast("Updated " + (d.affected || 0) + " account(s)!");
+  fetchStatus(); loadEmails(false);
+}
+$("bulk-mark-sold").onclick = () => runBulk("status", "sold");
+$("bulk-mark-created").onclick = () => runBulk("status", "created");
+$("bulk-delete").onclick = () => runBulk("delete");
+$("copy-emails").onclick = () => {
+  const mails = [...new Set(lastResults.filter((r) => r.status === "created").map((r) => r.gmail).filter(Boolean))];
+  if (!mails.length) return toast("No created accounts yet.");
+  copyText(mails.join("\n"));
+};
+$("copy-invites").onclick = () => {
+  const codes = [...new Set(lastResults.map((r) => r.inviteCode).filter(Boolean))];
+  if (!codes.length) return toast("No invite codes yet.");
+  copyText(codes.join("\n"));
+};
+$("clear-failed").onclick = async () => {
+  const r = await fetch("/api/results/clear-failed", { method: "POST" });
+  const d = await r.json().catch(() => ({}));
+  toast("Removed " + (d.removed || 0) + " failed row(s).");
+  fetchStatus(); loadEmails(false);
+};
+
+// Quick Guide modal
+$("help-btn").onclick = () => $("help-modal").classList.add("show");
+$("help-close").onclick = () => $("help-modal").classList.remove("show");
+$("help-modal").onclick = (e) => { if (e.target === $("help-modal")) $("help-modal").classList.remove("show"); };
+
+// Interactive 6-Step Wizard actions
+$("w-save-gmail").onclick = async () => {
+  const val = $("w-creator-gmail").value.trim();
+  if (!val) return toast("Enter your Gmail address first.");
+  await fetch("/api/env", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ CREATOR_GMAIL: val }) });
+  toast("Signup Gmail saved!");
+  loadEnv(); loadReadiness(); fetchStatus();
+};
+$("w-oauth-upload").onclick = () => $("oauth-file").click();
+$("w-oauth-connect").onclick = () => startOAuth("/api/auth/gmail?which=creator");
+$("w-vpn-save").onclick = async () => {
+  const u = $("w-vpn-user").value.trim(), p = $("w-vpn-pass").value.trim();
+  if (!u || !p) return toast("Enter both VPN username and password.");
+  await fetch("/api/env", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ SURFSHARK_USER: u, SURFSHARK_PASS: p }) });
+  toast("VPN credentials saved!");
+  loadEnv(); loadReadiness(); fetchStatus();
+};
+$("w-dot-gen").onclick = async () => {
+  const baseEmail = $("w-dot-base").value.trim();
+  if (!baseEmail) return toast("Enter your AtomicMail address first.");
+  const r = await fetch("/api/emails/generate", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ baseEmail, count: 200, mode: "append" }) });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) return toast(d.error || "Could not generate emails");
+  toast("Generated " + d.generated + " target emails!");
+  loadEmails(true); loadReadiness(); fetchStatus();
+};
+$("w-am-connect").onclick = () => $("am-connect").click();
+$("w-inv-add").onclick = async () => {
+  const code = $("w-inv-code").value.trim();
+  const rawMax = $("w-inv-max").value.trim();
+  const maxUses = rawMax ? parseInt(rawMax, 10) : null;
+  if (!code) return toast("Enter an invite code first.");
+  const r = await fetch("/api/invites", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code, maxUses, priority: 10 }) });
+  if (r.ok) { $("w-inv-code").value = ""; toast("Added " + code + " (" + (maxUses ? maxUses + " max" : "auto-detect") + ")!"); loadInvitePool(); loadReadiness(); fetchStatus(); }
+};
+
+function updateWizard(checks, poolRem) {
+  const byId = Object.fromEntries((checks || []).map((c) => [c.id, c.ok]));
+  const states = [
+    { key: "gmail", ok: !!byId.creator_gmail, text: "Step 1: Add your Signup Gmail" },
+    { key: "oauth", ok: !!byId.google_oauth, text: "Step 2: Connect Google OAuth" },
+    { key: "vpn", ok: !!byId.vpn_files && !!byId.vpn_creds, text: "Step 3: Add VPN .ovpn & login" },
+    { key: "emails", ok: !!byId.emails, text: "Step 4: Generate 200 target emails" },
+    { key: "atomic", ok: !!byId.atomicmail, text: "Step 5: Connect AtomicMail" },
+    { key: "invite", ok: Number(poolRem || 0) > 0 || Number(window._poolAuto || 0) > 0, text: "Step 6: Add an invite code" },
+  ];
+  let foundNext = false;
+  let doneCount = 0;
+  for (const s of states) {
+    const el = $("ws-" + s.key);
+    const pill = $("wp-" + s.key);
+    const num = $("wn-" + s.key);
+    if (!el || !pill) continue;
+    if (s.ok) {
+      doneCount++;
+      el.className = "wiz-step done";
+      pill.className = "pill created";
+      pill.textContent = "Done";
+      if (num) num.textContent = "✓";
+    } else if (!foundNext) {
+      foundNext = true;
+      el.className = "wiz-step next";
+      pill.className = "pill needs";
+      pill.textContent = "Next step";
+    } else {
+      el.className = "wiz-step";
+      pill.className = "pill";
+      pill.textContent = s.key === "invite" ? "Recommended" : "Pending";
+    }
+  }
+  const sub = $("wiz-subtitle");
+  if (sub) {
+    const nxt = states.find((s) => !s.ok);
+    sub.textContent = nxt
+      ? (doneCount + "/6 done — Next: " + nxt.text)
+      : "All 6 steps complete! Click Start Account Creation below ✨";
+  }
+  const readyBar = $("wiz-ready-bar");
+  if (readyBar) {
+    const allDone = doneCount === states.length;
+    readyBar.style.display = allDone ? "flex" : "none";
+    const desc = $("wiz-ready-desc");
+    if (desc && allDone) {
+      desc.textContent = "Everything is connected and ready. Click Start Account Creation to run automatically!";
+    }
+  }
+}
+
+$("wiz-headed").onchange = (e) => { $("headed").checked = e.target.checked; };
+$("wiz-start-btn").onclick = () => {
+  $("headed").checked = $("wiz-headed").checked;
+  $("start").click();
+};
+
+// Initial load & fast polling
 fetchStatus();
-setInterval(fetchStatus, 2000);
+loadReadiness();
+loadEmails(true);
+loadOvpn();
+loadInvitePool();
+loadEnv();
+loadGmailPool();
+setInterval(fetchStatus, 1500);
+setInterval(loadReadiness, 4000);
+setInterval(loadInvitePool, 5000);
+setInterval(() => { if (currentTab === "accounts") loadGmailPool(); }, 5000);
 </script>
 </body>
 </html>

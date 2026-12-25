@@ -22,12 +22,16 @@ const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "creator-server-"));
 process.env.CREATE_GAP_MIN_MS = "5";
 process.env.CREATE_GAP_MAX_MS = "10";
 process.env.CREATOR_RESULTS_FILE = path.join(tmpDir, "results.json");
+process.env.CREATOR_GMAIL_POOL_FILE = path.join(tmpDir, "gmail-pool.json");
 const resultsFile = process.env.CREATOR_RESULTS_FILE;
 const ovpnDir = path.join(tmpDir, "ovpn");
 fs.mkdirSync(ovpnDir, { recursive: true });
 fs.writeFileSync(path.join(ovpnDir, "us-nyc.prod.surfshark.com.udp.ovpn"), "");
 process.env.OVPN_DIR = ovpnDir;
 process.env.CREATOR_GMAIL = "your-creation@gmail.com"; // the creation Gmail every account signs up with
+// Isolate legacy /api/start gap/batch unit tests from production pre-flight gates
+process.env.MIN_CONNECTED_GMAILS = "0";
+process.env.REQUIRE_CARD_FOR_START = "0";
 // The batch list for every /api/start in this file.
 const emailListFile = path.join(tmpDir, "email.txt");
 const EMAIL_LIST_TEXT = "muse9xxxx@devlink.bond\nmuse10yyyy@myyportfolio.cyou\n";

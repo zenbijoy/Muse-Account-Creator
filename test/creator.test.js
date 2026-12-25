@@ -1658,8 +1658,8 @@ test("createAccount: profile form after the code is filled, then the waitlist br
     assert.ok(prof.day.selectedValue, "day picked");
     assert.ok(prof.year.selectedValue, "year picked");
     assert.equal(prof.cont.clicked, 1, "profile submitted once");
-    // …and the flow continued past the waitlist (VPN bypass ran)…
-    assert.equal(vpnConnects, 1, "one VPN location tried");
+    // …and the flow continued past the waitlist (VPN connected at start + waitlist bypass)…
+    assert.equal(vpnConnects, 2, "VPN connected before signup and retried on waitlist bypass");
     assert.ok(row.accessedAt, "chat reached after the bypass");
     assert.ok(row.createdAt, "createdAt recorded — the code was accepted");
     // …and the run ends here — Settings opens and the account stays
@@ -1710,7 +1710,7 @@ test("createAccount: a profile form slow to navigate still continues to the wait
       logs.some((m) => /Profile form still showing — waiting… \(\d+s\/\d+s\)/.test(m)),
       "the poll waited instead of failing on the first snapshot — and every re-snapshot is logged with elapsed/total"
     );
-    assert.equal(vpnConnects, 1, "one VPN location tried");
+    assert.equal(vpnConnects, 2, "VPN connected before signup and retried on waitlist bypass");
     assert.ok(row.accessedAt, "chat reached after the bypass");
     assert.equal(row.status, "created_needs_email_change");
   } finally {
@@ -2381,7 +2381,7 @@ test("createAccount: no profile form after the code goes straight to the waitlis
       otpProvider: provider,
     });
     assert.ok(!logs.some((m) => /Profile form is showing/.test(m)), "the profile step never ran");
-    assert.equal(vpnConnects, 1, "went straight to the VPN bypass");
+    assert.equal(vpnConnects, 2, "VPN connected before signup and went through waitlist bypass");
     assert.ok(row.accessedAt, "chat reached after the bypass");
     assert.equal(row.status, "created_needs_email_change");
   } finally {
