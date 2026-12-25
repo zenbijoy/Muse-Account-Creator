@@ -678,7 +678,7 @@
           <div class="panel-head">
             <div>
               <h2 class="panel-title">Built-in Dot-Trick Email Generator</h2>
-              <p class="panel-sub">Generate hundreds of unique dot-variants from one AtomicMail address — no external site needed.</p>
+              <p class="panel-sub">Don't have an AtomicMail inbox yet? Sign up free at <a href="https://atomicmail.io" target="_blank" rel="noopener">atomicmail.io</a>, then generate 100–200 dot-variants below — all OTPs land in one inbox!</p>
             </div>
           </div>
           <div class="row">
@@ -744,16 +744,27 @@
           <div class="lock-banner-left">
             <img class="lock-art" src="/mascot-lock.png" alt="Protected by VPN padlock">
             <div>
-              <div class="lock-title">Private &amp; Lightweight VPN Tunnel</div>
-              <div class="lock-sub">Your VPN stays OFF when idle so your PC stays fast — it connects only during waitlist bypass and disconnects automatically!</div>
+              <div class="lock-title">VPN-First Protected Tunnel (Connects Before Signup)</div>
+              <div class="lock-sub">Every batch connects US OpenVPN automatically <b>before signup starts</b>, reuses healthy tunnels between accounts, and disconnects cleanly when done!</div>
             </div>
           </div>
         </div>
-        <div class="panel" style="margin-top:0;">
+        <div class="panel" style="margin-top:0;background:#f0f9ff;border-color:#bae6fd;">
+          <h2 class="panel-title">🧭 First-Time Free US VPN Setup (3 Quick Steps)</h2>
+          <p class="panel-sub" style="margin-bottom:8px;">No need to read any docs — just follow these direct links:</p>
+          <div class="help-step" style="margin:6px 0;"><span class="help-badge">1</span><div><b>Install OpenVPN Community (Windows):</b> <a href="https://openvpn.net/community-downloads/" target="_blank" rel="noopener">openvpn.net/community-downloads</a> — run once as Administrator.</div></div>
+          <div class="help-step" style="margin:6px 0;"><span class="help-badge">2</span><div><b>Download Free US <code>.ovpn</code> Files:</b>
+            <a href="https://account.protonvpn.com/downloads" target="_blank" rel="noopener"><b>ProtonVPN Free</b></a> (select <i>Windows → UDP → Free US</i>) ·
+            <a href="https://www.vpnbook.com/freevpn" target="_blank" rel="noopener"><b>VPNBook Free</b></a> (no signup) ·
+            <a href="https://my.surfshark.com/vpn/manual-setup/main/openvpn" target="_blank" rel="noopener"><b>Surfshark</b></a>
+          </div></div>
+          <div class="help-step" style="margin:6px 0;"><span class="help-badge">3</span><div><b>Get Your OpenVPN Service Login:</b> For ProtonVPN, copy username &amp; password from <a href="https://account.protonvpn.com/account#openvpn" target="_blank" rel="noopener">account.protonvpn.com/account#openvpn</a> (<b>NOT</b> your website login password!). Paste it in <b>Settings → VPN Credentials</b>, then drop all <code>.ovpn</code> files below.</div></div>
+        </div>
+        <div class="panel">
           <div class="panel-head">
             <div>
-              <h2 class="panel-title">VPN Countries — Waitlist Bypass Only</h2>
-              <p class="panel-sub">VPN turns ON automatically only when needed and disconnects when the batch ends.</p>
+              <h2 class="panel-title">VPN Countries (US Recommended)</h2>
+              <p class="panel-sub">VPN turns ON automatically before signup and switches cities if waitlist appears.</p>
             </div>
           </div>
           <div id="countries" class="checkrow"></div>
@@ -801,12 +812,22 @@
           <span class="pill" id="oauth-keys-pill">Checking…</span>
         </div>
 
+        <div class="panel" style="margin-top:0;background:#f5f3ff;border-color:#ddd6fe;">
+          <h2 class="panel-title">🔑 First-Time Google Cloud OAuth Setup (Takes ~5 Minutes)</h2>
+          <p class="panel-sub" style="margin-bottom:8px;">Follow these 4 direct links once to download your <code>client_secret_*.json</code> — then connect <b>at least 3 Gmail accounts</b> below:</p>
+          <div class="help-step" style="margin:6px 0;"><span class="help-badge">1</span><div><b>Create Project:</b> <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com/projectcreate</a> (any name).</div></div>
+          <div class="help-step" style="margin:6px 0;"><span class="help-badge">2</span><div><b>Enable Gmail API:</b> <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank" rel="noopener">Gmail API Library</a> → click <b>Enable</b>.</div></div>
+          <div class="help-step" style="margin:6px 0;"><span class="help-badge">3</span><div><b>OAuth Consent Screen (CRITICAL):</b> <a href="https://console.cloud.google.com/apis/credentials/consent" target="_blank" rel="noopener">OAuth Consent Screen</a> → choose <b>External → Testing</b> → under <b>Audience → Test users</b>, add <b>ALL 3+ Gmail addresses</b> (missing a Gmail causes <code>Error 403: access_denied</code>!).</div></div>
+          <div class="help-step" style="margin:6px 0;"><span class="help-badge">4</span><div><b>Download JSON:</b> <a href="https://console.cloud.google.com/apis/credentials" target="_blank" rel="noopener">Credentials</a> → <b>+ Create Credentials → OAuth client ID → Desktop app</b> → <b>Download JSON</b> → drop it in the box below.</div></div>
+          <div class="muted" style="margin-top:6px;">Need AtomicMail? Create a free inbox at <a href="https://atomicmail.io" target="_blank" rel="noopener">atomicmail.io</a> and click <b>Open AtomicMail</b> once to auto-read email-change OTPs in &lt;1s.</div>
+        </div>
+
         <div class="grid-2">
           <div class="panel" style="margin-top:0;">
             <div class="panel-head" style="margin-bottom:8px;">
               <div>
-                <h2 class="panel-title">Creation Gmail (Signup OTP)</h2>
-                <p class="panel-sub">All accounts sign up with this ONE plain Gmail (it is auto-removed after transferring to AtomicMail).</p>
+                <h2 class="panel-title">Creation Gmail Pool (≥3 Required)</h2>
+                <p class="panel-sub">Connect 3+ Gmails — the app rotates automatically (LRU) after every completed account to reduce rate limits.</p>
               </div>
               <span class="pill" id="creator-conn-pill">Offline</span>
             </div>
@@ -880,17 +901,17 @@
         </div>
         <div class="lock-banner">
           <div class="lock-banner-left">
-            <img class="lock-art" src="/mascot-lock.png" alt="In-memory card security">
+            <img class="lock-art" src="/mascot-lock.png" alt="Local card security">
             <div>
-              <div class="lock-title">Session-Only Card Security</div>
-              <div class="lock-sub">Card info is kept strictly in RAM while the app runs — never written to disk, never logged, and never included when you share the app!</div>
+              <div class="lock-title">Local Private Card Storage (Required to Start)</div>
+              <div class="lock-sub">Saved ONLY on your laptop in <code>config/card-info.json</code> (gitignored, mode <code>0600</code>). Persists across restarts, shown masked as <code>•••• XXXX</code>, never logged, and never pushed to GitHub!</div>
             </div>
           </div>
         </div>
         <div class="grid-2">
           <div class="panel" style="margin-top:0;">
-            <h2 class="panel-title">Age Verification Card (Session-Only)</h2>
-            <p class="panel-sub">Kept strictly in RAM while the app is open. Never written to disk or printed in logs.</p>
+            <h2 class="panel-title">Age Verification Card (Stored Locally)</h2>
+            <p class="panel-sub">Required before Start Batch unlocks. Auto-fills Meta age verification when prompted — never leaves your PC.</p>
             <label for="c-num">Card Number</label>
             <input type="text" id="c-num" placeholder="1234 5678 9012 3456" autocomplete="off">
             <div class="row">
@@ -901,7 +922,7 @@
             <label for="c-name">Name on Card</label>
             <input type="text" id="c-name" placeholder="Cardholder Name" autocomplete="off">
             <div class="btnrow">
-              <button class="btn primary" id="c-save">Save Card (In-Memory)</button>
+              <button class="btn primary" id="c-save">Save Card Locally</button>
               <button class="btn" id="c-clear">Clear Card</button>
               <span class="muted" id="c-msg"></span>
             </div>
@@ -2254,6 +2275,18 @@ setInterval(fetchStatus, 1500);
 setInterval(loadReadiness, 4000);
 setInterval(loadInvitePool, 5000);
 setInterval(() => { if (currentTab === "accounts") loadGmailPool(); }, 5000);
+
+// Auto-open First-Time Setup Guide once for brand-new users
+try {
+  if (!localStorage.getItem("muse_setup_guide_seen_v1")) {
+    setTimeout(() => {
+      if (lastReady && !lastReady.canStart && $("help-modal")) {
+        $("help-modal").classList.add("show");
+        localStorage.setItem("muse_setup_guide_seen_v1", "1");
+      }
+    }, 900);
+  }
+} catch {}
 </script>
 </body>
 </html>
