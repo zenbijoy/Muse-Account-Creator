@@ -104,18 +104,22 @@ This lets the app automatically read signup OTP codes from your Gmail accounts (
 ### Step 5 — Add & Connect At Least 3 Gmail Accounts
 > The app **strictly enforces ≥3 connected Gmail accounts** before starting so load rotates cleanly and no single Gmail gets rate-limited.
 
-1. In the **Gmail & OTP** tab, add each of your **3+ Gmail addresses** to the pool.
-2. Click **Connect** beside each Gmail.
+1. Need Gmail accounts? Create **3+ real Gmail accounts** at **https://accounts.google.com/signup**.
+2. In the **Gmail & OTP** tab, add each of your **3+ Gmail addresses** to the pool.
+3. Click **Connect** beside each Gmail.
    - Google opens with account chooser (`select_account consent`) and `login_hint` pre-filled.
    - Select the **exact matching Gmail** and grant read-only access.
    - All connected accounts turn green (`Ready`), and any old cooldowns clear automatically.
-3. Keep **Auto-Switch** and **Rotate per account (LRU)** enabled (on by default).
+4. Keep **Auto-Switch** and **Rotate per account (LRU)** enabled (on by default).
 
 ---
 
-### Step 6 — Set Up AtomicMail & Generate Target Emails
-1. Create a free account at **https://atomicmail.io**.
-2. In the dashboard's **Emails Queue** tab, enter your base address (e.g. `yourname@atomicmail.io`) in the **Built-in Dot-Trick Email Generator** and generate 100–200 unique variants (`email.txt`).
+### Step 6 — Generate 200+ Target Emails from 1 Inbox (Dot-Trick)
+> You do **not** need 200 separate email accounts! One inbox receives every dot-variant automatically.
+
+1. Create a free base account at **https://atomicmail.io** (or use a real Gmail).
+2. In the dashboard's **Emails Queue** tab, enter your base address (e.g. `yourname@atomicmail.io`) in the **Built-in Dot-Trick Email Generator** and click **Generate & Save** (generates 200+ unique variants into `email.txt`).
+   - *External alternative:* **[Mailmeteor Dot-Trick Generator](https://mailmeteor.com/tools/gmail-generator)** — copy the output and paste it into `email.txt`.
 3. In the **Gmail & OTP** tab, click **Open AtomicMail**, log in **once**, and leave that window open (the app polls email-change OTPs every 500ms).
 
 > **Note:** Dot-trick works on `@gmail.com` and `@atomicmail.io` (verified live), not on Outlook/Yahoo. Always test with a small batch (5–10 accounts) and a small gap first.
