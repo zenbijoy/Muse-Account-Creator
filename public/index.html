@@ -1097,20 +1097,20 @@
 
 <!-- Beginner Quick Guide Modal -->
 <div class="modal-bg" id="help-modal">
-  <div class="modal">
+  <div class="modal" style="max-width:680px;">
     <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
-      <h2>Quick Beginner Guide (Start in 3 Minutes)</h2>
+      <h2>🚀 First-Time Setup Guide (Fresh User — Step by Step)</h2>
       <button class="btn sm" id="help-close">Close</button>
     </div>
-    <p class="muted" style="margin:0 0 12px;">Never used an automation tool before? Just follow these 6 simple steps — no coding needed!</p>
-    <div class="help-step"><span class="help-badge">1</span><div><b>Add 1 Signup Gmail:</b> Paste your plain Gmail in Step 1 (e.g. <code>your-signup@gmail.com</code>). The app reuses this Gmail for signup and automatically removes it after transferring each account to AtomicMail.</div></div>
-    <div class="help-step"><span class="help-badge">2</span><div><b>Google OAuth (Auto Signup OTP):</b> Upload your downloaded <code>client_secret_*.json</code> file and click <b>Connect Gmail</b>. If you skip this, you can still type OTPs manually when asked.</div></div>
-    <div class="help-step"><span class="help-badge">3</span><div><b>Free US VPN (`.ovpn`):</b> Download free US OpenVPN files from ProtonVPN Free or VPNBook. Make sure you use your <b>OpenVPN/IKEv2 username &amp; password</b> (NOT your website login password for ProtonVPN!). Drag &amp; drop all files into the <b>VPN</b> tab.</div></div>
-    <div class="help-step"><span class="help-badge">4</span><div><b>Generate 200+ Target Emails:</b> Enter your AtomicMail address in Step 4 and click <b>Generate 200</b>. Every dot-variant delivers to your same AtomicMail inbox!</div></div>
-    <div class="help-step"><span class="help-badge">5</span><div><b>Connect AtomicMail Once:</b> Click <b>Open AtomicMail</b>, log in once, and leave that window open. The app grabs email-change OTPs in under 1 second.</div></div>
-    <div class="help-step"><span class="help-badge">6</span><div><b>Invite Pool &amp; Start Batch:</b> Add your 10-use legacy code (Priority 100) or grab codes from your already-created 3 accounts in <b>Card &amp; Invite</b>. Then click <b>Start Batch</b>!</div></div>
+    <p class="muted" style="margin:0 0 12px;">Complete these 6 one-time steps and you're ready to run full automation!</p>
+    <div class="help-step"><span class="help-badge">1</span><div><b>Install OpenVPN &amp; Download Free US `.ovpn`:</b> Install <a href="https://openvpn.net/community-downloads/" target="_blank">OpenVPN Community</a>. Download free US UDP configs from <a href="https://account.protonvpn.com/downloads" target="_blank">ProtonVPN Downloads</a> (get your <b>OpenVPN/IKEv2 login</b> at <a href="https://account.protonvpn.com/account#openvpn" target="_blank">ProtonVPN Account</a> — NOT your website password!) or <a href="https://www.vpnbook.com/freevpn" target="_blank">VPNBook Free</a>. Upload all `.ovpn` files in the <b>VPN</b> tab &amp; save credentials in <b>Settings</b>.</div></div>
+    <div class="help-step"><span class="help-badge">2</span><div><b>Create Google Cloud OAuth JSON:</b> ① <a href="https://console.cloud.google.com/projectcreate" target="_blank">New Project</a> → ② <a href="https://console.cloud.google.com/apis/library/gmail.googleapis.com" target="_blank">Enable Gmail API</a> → ③ <a href="https://console.cloud.google.com/apis/credentials/consent" target="_blank">OAuth Consent Screen</a> (External / Testing — <b>add ALL 3+ Gmails as Test Users!</b>) → ④ <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Create Desktop App OAuth Client</a> &amp; download <code>client_secret_*.json</code>.</div></div>
+    <div class="help-step"><span class="help-badge">3</span><div><b>Add &amp; Connect At Least 3 Gmails:</b> Upload <code>client_secret_*.json</code> in <b>Gmail &amp; OTP</b>, add <b>3+ Gmail accounts</b>, and click <b>Connect</b> on each (picks the right account automatically). LRU rotation switches Gmails after every completed account!</div></div>
+    <div class="help-step"><span class="help-badge">4</span><div><b>AtomicMail + 200 Dot-Variants:</b> Create a free inbox at <a href="https://atomicmail.io" target="_blank">atomicmail.io</a>. In <b>Emails Queue</b>, enter your base address and generate 100–200 variants. In <b>Gmail &amp; OTP</b>, click <b>Open AtomicMail</b>, log in once, and leave the window open.</div></div>
+    <div class="help-step"><span class="help-badge">5</span><div><b>Save Card Info &amp; Invite Code:</b> In <b>Card &amp; Invite</b>, save your verification card (required to start; stored locally in <code>config/card-info.json</code>, gitignored &amp; never logged). Optionally add a priority Invite Code or grab codes from existing accounts.</div></div>
+    <div class="help-step"><span class="help-badge">6</span><div><b>Start Batch &amp; Watch Visual Log:</b> Once all required checks turn green, click <b>Start Batch</b> (VPN turns ON before signup automatically). Open <b>Live Log</b> to see color-coded icons, <code>[DECISION]</code> tags, and automatic step screenshots for Accounts 1 &amp; 2!</div></div>
     <div class="wiz-tip" style="margin-top:14px;margin-bottom:0;">
-      <b>💡 Stuck on Age Verification?</b> If you saved your card in <b>Card &amp; Invite</b> (stored locally on your laptop in <code>config/card-info.json</code>, gitignored and never logged), the app tries to auto-fill it. Otherwise it pauses safely, plays a gentle chime, and waits for you to finish and click <b>Resume Run</b>.
+      <b>💡 Quick Fixes:</b> <code>access_denied</code> → add that Gmail under Google Cloud <b>Test Users</b>. <code>slow down</code> → Meta account limit; let that Gmail rest 1h+ (the app auto-pauses safely). <code>Confirm that you're human</code> → handle manually in a browser.
     </div>
   </div>
 </div>
