@@ -2217,7 +2217,7 @@ function updateWizard(checks, poolRem) {
   const byId = Object.fromEntries((checks || []).map((c) => [c.id, c.ok]));
   const states = [
     { key: "gmail", ok: !!byId.creator_gmail, text: "Step 1: Add your Signup Gmail" },
-    { key: "oauth", ok: !!byId.google_oauth, text: "Step 2: Connect Google OAuth" },
+    { key: "oauth", ok: !!(byId.gmail_min_3 ?? byId.google_oauth), text: "Step 2: Connect 3+ Gmails (OAuth)" },
     { key: "vpn", ok: !!byId.vpn_files && !!byId.vpn_creds, text: "Step 3: Add VPN .ovpn & login" },
     { key: "emails", ok: !!byId.emails, text: "Step 4: Generate 200 target emails" },
     { key: "atomic", ok: !!byId.atomicmail, text: "Step 5: Connect AtomicMail" },
