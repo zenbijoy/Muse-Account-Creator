@@ -378,10 +378,25 @@ const server = http.createServer(async (req, res) => {
         else lines.push(entry);
       }
       fs.writeFileSync(envPath, lines.filter((l, i, a) => i < a.length - 1 || l !== "").join("\n") + "\n", "utf8");
-      const mismatched = gmailPoolLib.getSummary().items.filter((a) => a.connected && !gmailLib.tokenMatchesClient("creator", a.tokenFile));
+      const selfContainedTokens = gmailPoolLib.getSummary().items.filter((a) => {
+        if (!a.connected) return false;
+        const tok = gmailLib.loadToken("creator", a.tokenFile);
+        return Boolean(tok && tok._clientId && tok._clientSecret);
+      });
+      const mismatched = gmailPoolLib.getSummary().items.filter((a) => {
+        if (!a.connected) return false;
+        const tok = gmailLib.loadToken("creator", a.tokenFile);
+        if (tok && tok._clientId && tok._clientSecret) return false; // keeps its own OAuth client!
+        return !gmailLib.tokenMatchesClient("creator", a.tokenFile);
+      });
       const clientChanged = Boolean(prevClientId && prevClientId !== clientId);
       if (clientChanged || mismatched.length) {
-        runner.log("[OAUTH] Uploaded new client_secret JSON — " + (mismatched.length ? mismatched.length + " connected Gmail(s) need reconnect under this client." : "ready to connect Gmail accounts."));
+        runner.log(
+          "[OAUTH] Uploaded client_secret JSON — " +
+          (mismatched.length
+            ? mismatched.length + " legacy Gmail(s) need one-time reconnect."
+            : (selfContainedTokens.length + " already-connected Gmail(s) keep their own credentials safely!"))
+        );
       }
       sendJson(res, 200, {
         ok: true,

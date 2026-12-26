@@ -226,7 +226,7 @@ test("nextLocation: accepts a Set of failed ids (the runner passes its shared Se
 test("buildOpenVpnCommand: args shape, credentials never in the output", () => {
   const cmd = buildOpenVpnCommand({ bin: "openvpn", ovpnFile: "C:\\vpn\\us-nyc.ovpn", credsFile: "C:\\Temp\\creds.txt" });
   assert.equal(cmd.bin, "openvpn");
-  assert.deepEqual(cmd.args, ["--config", "C:\\vpn\\us-nyc.ovpn", "--auth-user-pass", "C:\\Temp\\creds.txt", "--auth-nocache", "--disable-dco"]);
+  assert.deepEqual(cmd.args, ["--config", "C:\\vpn\\us-nyc.ovpn", "--auth-user-pass", "C:\\Temp\\creds.txt", "--auth-nocache", "--disable-dco", "--mute-replay-warnings"]);
   assert.equal(buildOpenVpnCommand({ ovpnFile: "x.ovpn", credsFile: "c.txt" }).bin, "openvpn");
 });
 

@@ -946,3 +946,21 @@ test("start gate enforces >=3 connected Gmails and required card info, and gmail
     if (saved.csec === undefined) delete process.env.GOOGLE_OAUTH_CLIENT_SECRET; else process.env.GOOGLE_OAUTH_CLIENT_SECRET = saved.csec;
   }
 });
+
+test("26 Dec morning regressions: live Chat UI alive detection, Muse Network promo modal, and OpenVPN replay mute", () => {
+  const { classifyCreationPage } = require("../lib/url");
+  const { buildOpenVpnCommand } = require("../lib/vpn");
+
+  const chatRes = classifyCreationPage({
+    url: "https://muse.ai/",
+    title: "Chat — Muse",
+    text: "Chats Unread chats Open chat and side chats Call Invite Muse Dec 8, 3:03 PM User message: hello",
+  });
+  assert.equal(chatRes.state, "alive", "logged-in Muse chat must NOT be misclassified as unknown");
+
+  assert.equal(isPromoOverlayText("Your Muse. Their Muse. Connected. Visit Muse Network"), true);
+  assert.equal(isPromoOverlayText("Meet Muse for Windows Download for Windows"), true);
+
+  const cmd = buildOpenVpnCommand({ bin: "openvpn", ovpnFile: "us.ovpn", credsFile: "c.txt" });
+  assert.ok(cmd.args.includes("--mute-replay-warnings"), "OpenVPN must mute UDP replay warning spam");
+});
