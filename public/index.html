@@ -607,6 +607,37 @@
           <div class="err" id="form-err"></div>
         </div>
 
+        <div class="panel" style="background:linear-gradient(135deg,#f0f9ff 0%,#f5f3ff 100%);border-color:#c7d2fe;">
+          <div class="panel-head">
+            <div>
+              <h2 class="panel-title">🎓 Teach Mode (I Create, Auto-OTP)</h2>
+              <p class="panel-sub">Opens a visible browser so <b>you</b> create the 1st account manually — we record every step &amp; screenshot (card/password/OTP redacted!) and <b>auto-fill 6-digit OTPs</b> from Gmail &amp; AtomicMail.</p>
+            </div>
+            <span class="pill" id="teach-pill">Idle</span>
+          </div>
+          <div class="row">
+            <div style="flex:1;min-width:190px;">
+              <label for="teach-gmail" style="margin-top:0;">Signup Gmail</label>
+              <select id="teach-gmail"><option value="">Active Gmail from Pool</option></select>
+            </div>
+            <div style="flex:1;min-width:210px;">
+              <label for="teach-target" style="margin-top:0;">Target AtomicMail (for email change OTP)</label>
+              <input type="email" id="teach-target" placeholder="Auto: next pending from email.txt">
+            </div>
+            <div style="flex:0 0 auto;display:flex;align-items:flex-end;height:56px;">
+              <label style="margin:0;display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:700;cursor:pointer;"><input type="checkbox" id="teach-vpn" checked style="accent-color:var(--accent);"> Connect US VPN</label>
+            </div>
+          </div>
+          <div class="btnrow">
+            <button type="button" class="btn primary" id="teach-start-btn">▶ Start Teach Mode</button>
+            <button type="button" class="btn sm" id="teach-otp-gmail" disabled>Fill Gmail OTP Now</button>
+            <button type="button" class="btn sm" id="teach-otp-am" disabled>Fill AtomicMail OTP Now</button>
+            <button type="button" class="btn sm danger" id="teach-stop-btn" disabled>■ Stop &amp; Save Steps</button>
+            <a class="btn sm" href="/api/teach/latest" target="_blank" id="teach-view-link" style="display:none;">View Recorded JSON</a>
+          </div>
+          <div class="muted" id="teach-status" style="margin-top:8px;">Ready — click Start Teach Mode to launch the live browser window.</div>
+        </div>
+
         <div class="panel">
           <div class="panel-head">
             <h2 class="panel-title">Recent Activity</h2>
@@ -2433,6 +2464,100 @@ setInterval(fetchStatus, 1500);
 setInterval(loadReadiness, 4000);
 setInterval(loadInvitePool, 5000);
 setInterval(() => { if (currentTab === "accounts") loadGmailPool(); }, 5000);
+
+// Teach Mode (I Create, Auto-OTP) controls
+async function loadTeachStatus() {
+  try {
+    const r = await fetch("/api/teach/status");
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return;
+    const active = Boolean(d.active);
+    if ($("teach-pill")) {
+      $("teach-pill").className = "pill " + (active ? "created" : (d.stepCount > 0 ? "needs" : ""));
+      $("teach-pill").textContent = active ? ("Recording (" + (d.stepCount || 0) + " steps)") : (d.stepCount > 0 ? ("Saved " + d.stepCount + " steps") : "Idle");
+    }
+    if ($("teach-start-btn")) $("teach-start-btn").disabled = active;
+    if ($("teach-otp-gmail")) $("teach-otp-gmail").disabled = !active;
+    if ($("teach-otp-am")) $("teach-otp-am").disabled = !active;
+    if ($("teach-stop-btn")) $("teach-stop-btn").disabled = !active;
+    if ($("teach-view-link")) $("teach-view-link").style.display = (d.stepCount > 0 || d.outputFile) ? "" : "none";
+    if ($("teach-status")) {
+      const parts = [];
+      if (active) {
+        parts.push("Live browser open" + (d.vpnLocation ? " (VPN: " + d.vpnLocation + ")" : ""));
+        parts.push((d.stepCount || 0) + " steps, " + (d.shotCount || 0) + " screenshots");
+        if (d.lastOtpStatus) parts.push(d.lastOtpStatus);
+      } else if (d.stepCount > 0) {
+        parts.push("Saved " + d.stepCount + " steps & " + (d.shotCount || 0) + " screenshots to data/teach/latest-steps.json");
+      } else if (d.lastError) {
+        parts.push("Last error: " + d.lastError);
+      } else {
+        parts.push("Ready — click Start Teach Mode to launch the live browser window.");
+      }
+      $("teach-status").textContent = parts.join(" · ");
+    }
+    const sel = $("teach-gmail");
+    if (sel && sel.options.length <= 1) {
+      const pr = await fetch("/api/gmails").catch(() => null);
+      const pd = pr ? await pr.json().catch(() => ({})) : {};
+      if (Array.isArray(pd.items)) {
+        for (const it of pd.items) {
+          if (![...sel.options].some((o) => o.value === it.email)) {
+            const opt = document.createElement("option");
+            opt.value = it.email;
+            opt.textContent = it.email + (it.connected ? " ✓" : " (offline)");
+            sel.appendChild(opt);
+          }
+        }
+      }
+    }
+  } catch {}
+}
+if ($("teach-start-btn")) {
+  $("teach-start-btn").onclick = async () => {
+    const signupGmail = ($("teach-gmail") && $("teach-gmail").value) || "";
+    const targetEmail = ($("teach-target") && $("teach-target").value.trim()) || "";
+    const useVpn = Boolean($("teach-vpn") && $("teach-vpn").checked);
+    const r = await fetch("/api/teach/start", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ signupGmail, targetEmail, useVpn }),
+    });
+    const d = await r.json().catch(() => ({}));
+    if (!r.ok) return toast(d.error || "Could not start Teach Mode.");
+    if (d.targetEmail && $("teach-target") && !$("teach-target").value) $("teach-target").value = d.targetEmail;
+    toast("Teach Mode starting — browser window opening!");
+    setTimeout(loadTeachStatus, 600);
+  };
+}
+if ($("teach-otp-gmail")) {
+  $("teach-otp-gmail").onclick = async () => {
+    toast("Fetching fresh Gmail OTP …");
+    const r = await fetch("/api/teach/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "creator" }) });
+    const d = await r.json().catch(() => ({}));
+    toast(d.ok ? "Gmail OTP filled! ✓" : (d.message || d.error || "OTP not filled."));
+    loadTeachStatus();
+  };
+}
+if ($("teach-otp-am")) {
+  $("teach-otp-am").onclick = async () => {
+    toast("Fetching fresh AtomicMail OTP …");
+    const r = await fetch("/api/teach/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "atomicmail" }) });
+    const d = await r.json().catch(() => ({}));
+    toast(d.ok ? "AtomicMail OTP filled! ✓" : (d.message || d.error || "OTP not filled."));
+    loadTeachStatus();
+  };
+}
+if ($("teach-stop-btn")) {
+  $("teach-stop-btn").onclick = async () => {
+    const r = await fetch("/api/teach/stop", { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    toast("Saved " + (d.stepCount || 0) + " steps to data/teach/latest-steps.json!");
+    loadTeachStatus();
+  };
+}
+loadTeachStatus();
+setInterval(loadTeachStatus, 2500);
 
 // Auto-open First-Time Setup Guide once for brand-new users + Guided Flow jump
 try {

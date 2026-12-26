@@ -44,6 +44,7 @@ const gmailPoolLib = require("./lib/gmailpool");
 const atomicMailLib = require("./lib/atomicmail");
 const invitePoolLib = require("./lib/invitepool");
 const harvesterLib = require("./lib/harvester");
+const teachLib = require("./lib/teach");
 const resultsLib = require("./lib/results");
 const emailListLib = require("./lib/emaillist");
 const cardStore = require("./lib/cardstore");
@@ -57,6 +58,7 @@ const MAX_BODY_BYTES = 64 * 1024;
 const UPLOAD_MAX_BYTES = 10 * 1024 * 1024; // 10 MB for multi-file .ovpn / large email.txt uploads
 
 const runner = new Runner();
+const teach = new teachLib.TeachSession({ onLog: (m) => runner.log(m) });
 
 const GMAIL_CALLBACK_PATH = "/api/auth/gmail/callback";
 const GMAIL_STATE_TTL_MS = 10 * 60 * 1000;
@@ -684,6 +686,73 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
+    if (req.method === "GET" && pathname === "/api/teach/status") {
+      sendJson(res, 200, { ok: true, ...teach.getStatus() });
+      return;
+    }
+
+    if (req.method === "POST" && pathname === "/api/teach/start") {
+      if (runner.running) {
+        sendJson(res, 409, { error: "Stop the running batch before starting Teach Mode." });
+        return;
+      }
+      if (teach.active) {
+        sendJson(res, 409, { error: "Teach Mode is already running." });
+        return;
+      }
+      const body = await readJson(req);
+      let targetEmail = String(body.targetEmail || "").trim();
+      if (!targetEmail) {
+        try {
+          const all = emailListLib.readEmailList();
+          const done = new Set(
+            resultsLib.loadResults().filter((r) => r.status === "created").map((r) => String(r.domainMail || r.gmail || "").toLowerCase())
+          );
+          targetEmail = all.find((e) => !done.has(e.toLowerCase())) || "";
+        } catch { /* ignore */ }
+      }
+      teach
+        .start({
+          signupGmail: String(body.signupGmail || "").trim(),
+          targetEmail,
+          useVpn: body.useVpn !== false,
+          ovpnDir: runner.ovpnDir(),
+          countries: runner.selectedCountries(),
+        })
+        .catch((err) => runner.log("[TEACH:ERROR] " + err.message));
+      sendJson(res, 202, { ok: true, started: true, targetEmail });
+      return;
+    }
+
+    if (req.method === "POST" && pathname === "/api/teach/otp") {
+      const body = await readJson(req);
+      const source = ["auto", "creator", "atomicmail"].includes(String(body.source || "")) ? String(body.source) : "auto";
+      try {
+        const out = await teach.triggerOtpNow({ source });
+        sendJson(res, 200, out);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err.message });
+      }
+      return;
+    }
+
+    if (req.method === "POST" && pathname === "/api/teach/stop") {
+      const st = await teach.stop();
+      sendJson(res, 200, { ok: true, ...st });
+      return;
+    }
+
+    if (req.method === "GET" && pathname === "/api/teach/latest") {
+      const f = path.join(teachLib.teachDirPath(), "latest-steps.json");
+      if (!fs.existsSync(f)) {
+        sendJson(res, 404, { error: "No recorded Teach Mode steps yet." });
+        return;
+      }
+      res.writeHead(200, { "Content-Type": "application/json; charset=utf-8" });
+      res.end(fs.readFileSync(f));
+      return;
+    }
+
     if (req.method === "POST" && pathname === "/api/pause") {
       sendJson(res, 200, { ok: runner.pause() });
       return;
@@ -1292,6 +1361,9 @@ async function shutdown(signal, deps = {}) {
   try {
     const p = r.stop();
     if (p && typeof p.catch === "function") p.catch(() => {});
+  } catch { /* best effort */ }
+  try {
+    if (teach && teach.active) await teach.stop();
   } catch { /* best effort */ }
   try {
     await r.disconnectVpn();

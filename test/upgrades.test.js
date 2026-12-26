@@ -1366,3 +1366,48 @@ test("26 Dec screenshots: Confirm your age choice/card, 6-box Redeem a code, and
     detectAddEmailBlockReason("You may want to slow down or stop to avoid a restriction on your account. https://www.facebook.com/help/177066345680802")
   );
 });
+
+test("teach mode: redacts sensitive values, skips Redeem modal, and routes OTP source accurately", async () => {
+  const { redactTeachValue, sanitizeTeachUrl, chooseOtpSource, isInviteRedeemText } = require("../lib/teach");
+
+  // Redacts passwords, card fields, Luhn card numbers, and 6-digit OTPs
+  assert.equal(redactTeachValue({ type: "password" }, "hunter2"), "[REDACTED]");
+  assert.equal(redactTeachValue({ autocomplete: "cc-number" }, "4111111111111111"), "[REDACTED]");
+  assert.equal(redactTeachValue({ placeholder: "Security code" }, "874"), "[REDACTED]");
+  assert.equal(redactTeachValue({ name: "field" }, "4111 1111 1111 1111"), "[REDACTED_CARD]");
+  assert.equal(redactTeachValue({ placeholder: "Enter code" }, "123456"), "[REDACTED_OTP]");
+  assert.equal(redactTeachValue({ placeholder: "First name" }, "Alex"), "Alex");
+
+  // Keeps safe URL flags while stripping secret query params
+  assert.equal(
+    sanitizeTeachUrl("https://muse.ai/?activation_view=setup&token=secret123"),
+    "https://muse.ai/?activation_view=setup"
+  );
+
+  // Never mistakes Invite / Redeem modal for an email OTP box
+  assert.equal(isInviteRedeemText("Redeem a code Redeem a friend's code within 48 hours"), true);
+  assert.equal(isInviteRedeemText("Enter the 6-digit confirmation code we sent to your email"), false);
+
+  // Routes signup OTP to Gmail, email-change OTP to AtomicMail
+  assert.equal(
+    chooseOtpSource({ url: "https://muse.ai/", text: "Enter code", targetEmail: "t@atomicmail.io", signupGmail: "g@gmail.com" }),
+    "creator"
+  );
+  assert.equal(
+    chooseOtpSource({ url: "https://accountscenter.meta.com/account_overview/contact_points", text: "Enter confirmation code", targetEmail: "t@atomicmail.io", signupGmail: "g@gmail.com" }),
+    "atomicmail"
+  );
+
+  // GET /api/teach/status returns cleanly
+  const { server } = require("../server");
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  try {
+    const res = await fetch(`http://127.0.0.1:${server.address().port}/api/teach/status`);
+    assert.equal(res.status, 200);
+    const body = await res.json();
+    assert.equal(body.ok, true);
+    assert.equal(body.active, false);
+  } finally {
+    await new Promise((r) => server.close(r));
+  }
+});
