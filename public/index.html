@@ -479,9 +479,12 @@
               <h2 class="panel-title">Beginner Step-by-Step Setup Wizard</h2>
               <p class="panel-sub" id="wiz-subtitle">Follow steps 1 to 6 in order — each card turns green when finished!</p>
             </div>
-            <span class="pill" id="ready-pill">Checking…</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <button type="button" class="btn sm" id="wiz-toggle-btn" style="display:none;">Show Setup Cards</button>
+              <span class="pill" id="ready-pill">Checking…</span>
+            </div>
           </div>
-          <div class="wizard-grid">
+          <div class="wizard-grid" id="wiz-grid">
             <!-- Step 1 -->
             <div class="wiz-step" id="ws-gmail">
               <div class="wiz-head">
@@ -674,7 +677,7 @@
           <span class="muted">Setup Flow: <b>Emails Queue</b> → VPN → Gmail &amp; OTP</span>
           <button class="btn sm primary" data-jump="vpn">Next: VPN (.ovpn) →</button>
         </div>
-        <div class="panel" style="margin-top:0;background:#ecfdf5;border-color:#a7f3d0;">
+        <div class="panel" id="guide-emails" style="margin-top:0;background:#ecfdf5;border-color:#a7f3d0;">
           <h2 class="panel-title">📧 How to Get 200+ Unique Emails from 1 Inbox (Dot-Trick Workflow)</h2>
           <p class="panel-sub" style="margin-bottom:8px;">You do <b>not</b> need to create 200 separate email accounts! One inbox receives every dot-variant automatically:</p>
           <div class="help-step" style="margin:6px 0;"><span class="help-badge">1</span><div><b>Get 1 Base Inbox:</b> Create a free account at <a href="https://atomicmail.io" target="_blank" rel="noopener"><b>atomicmail.io</b></a> (fast 500ms auto-OTP inside the app) — or create a real Gmail at <a href="https://accounts.google.com/signup" target="_blank" rel="noopener"><b>accounts.google.com/signup</b></a>.</div></div>
@@ -756,7 +759,7 @@
             </div>
           </div>
         </div>
-        <div class="panel" style="margin-top:0;background:#f0f9ff;border-color:#bae6fd;">
+        <div class="panel" id="guide-vpn" style="margin-top:0;background:#f0f9ff;border-color:#bae6fd;">
           <h2 class="panel-title">🧭 First-Time Free US VPN Setup (3 Quick Steps)</h2>
           <p class="panel-sub" style="margin-bottom:8px;">No need to read any docs — just follow these direct links:</p>
           <div class="help-step" style="margin:6px 0;"><span class="help-badge">1</span><div><b>Install OpenVPN Community (Windows):</b> <a href="https://openvpn.net/community-downloads/" target="_blank" rel="noopener">openvpn.net/community-downloads</a> — run once as Administrator.</div></div>
@@ -819,7 +822,7 @@
           <span class="pill" id="oauth-keys-pill">Checking…</span>
         </div>
 
-        <div class="panel" style="margin-top:0;background:#f5f3ff;border-color:#ddd6fe;">
+        <div class="panel" id="guide-oauth" style="margin-top:0;background:#f5f3ff;border-color:#ddd6fe;">
           <h2 class="panel-title">🔑 First-Time Google Cloud OAuth Setup (Takes ~5 Minutes)</h2>
           <p class="panel-sub" style="margin-bottom:8px;">Follow these 4 direct links once to download your <code>client_secret_*.json</code> — then connect <b>at least 3 Gmail accounts</b> below:</p>
           <div class="help-step" style="margin:6px 0;"><span class="help-badge">1</span><div><b>Create Project:</b> <a href="https://console.cloud.google.com/projectcreate" target="_blank" rel="noopener">console.cloud.google.com/projectcreate</a> (any name).</div></div>
@@ -2254,15 +2257,44 @@ function updateWizard(checks, poolRem) {
       ? (doneCount + "/6 done — Next: " + nxt.text)
       : "All 6 steps complete! Click Start Account Creation below ✨";
   }
+  const allDone = doneCount === states.length;
+  // Auto-hide inline first-time guide cards once each step is complete
+  // (they automatically reappear if a step goes offline again!)
+  if ($("guide-emails")) $("guide-emails").style.display = byId.emails ? "none" : "";
+  if ($("guide-vpn")) $("guide-vpn").style.display = (byId.vpn_files && byId.vpn_creds) ? "none" : "";
+  if ($("guide-oauth")) $("guide-oauth").style.display = (byId.gmail_min_3 ?? byId.google_oauth) ? "none" : "";
+
+  const wizGrid = $("wiz-grid");
+  const wizToggle = $("wiz-toggle-btn");
+  if (wizGrid) {
+    if (allDone && !window._forceShowWizard) {
+      wizGrid.style.display = "none";
+      if (wizToggle) { wizToggle.style.display = ""; wizToggle.textContent = "Show Setup Cards"; }
+    } else {
+      wizGrid.style.display = "";
+      if (wizToggle) {
+        wizToggle.style.display = allDone ? "" : "none";
+        wizToggle.textContent = "Hide Setup Cards";
+      }
+    }
+  }
   const readyBar = $("wiz-ready-bar");
   if (readyBar) {
-    const allDone = doneCount === states.length;
     readyBar.style.display = allDone ? "flex" : "none";
     const desc = $("wiz-ready-desc");
     if (desc && allDone) {
       desc.textContent = "Everything is connected and ready. Click Start Account Creation to run automatically!";
     }
   }
+}
+
+if ($("wiz-toggle-btn")) {
+  $("wiz-toggle-btn").onclick = () => {
+    window._forceShowWizard = !window._forceShowWizard;
+    if (lastReady && Array.isArray(lastReady.checks)) {
+      updateWizard(lastReady.checks, window._poolRem || 0);
+    }
+  };
 }
 
 $("wiz-headed").onchange = (e) => { $("headed").checked = e.target.checked; };
