@@ -630,6 +630,7 @@
           </div>
           <div class="btnrow">
             <button type="button" class="btn primary" id="teach-start-btn">▶ Start Teach Mode</button>
+            <button type="button" class="btn sm" id="teach-vpn-next" disabled>Next US VPN</button>
             <button type="button" class="btn sm" id="teach-otp-gmail" disabled>Fill Gmail OTP Now</button>
             <button type="button" class="btn sm" id="teach-otp-am" disabled>Fill AtomicMail OTP Now</button>
             <button type="button" class="btn sm danger" id="teach-stop-btn" disabled>■ Stop &amp; Save Steps</button>
@@ -2477,6 +2478,7 @@ async function loadTeachStatus() {
       $("teach-pill").textContent = active ? ("Recording (" + (d.stepCount || 0) + " steps)") : (d.stepCount > 0 ? ("Saved " + d.stepCount + " steps") : "Idle");
     }
     if ($("teach-start-btn")) $("teach-start-btn").disabled = active;
+    if ($("teach-vpn-next")) $("teach-vpn-next").disabled = !active;
     if ($("teach-otp-gmail")) $("teach-otp-gmail").disabled = !active;
     if ($("teach-otp-am")) $("teach-otp-am").disabled = !active;
     if ($("teach-stop-btn")) $("teach-stop-btn").disabled = !active;
@@ -2545,6 +2547,15 @@ if ($("teach-otp-am")) {
     const r = await fetch("/api/teach/otp", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ source: "atomicmail" }) });
     const d = await r.json().catch(() => ({}));
     toast(d.ok ? "AtomicMail OTP filled! ✓" : (d.message || d.error || "OTP not filled."));
+    loadTeachStatus();
+  };
+}
+if ($("teach-vpn-next")) {
+  $("teach-vpn-next").onclick = async () => {
+    toast("Switching to next US VPN location …");
+    const r = await fetch("/api/teach/vpn/next", { method: "POST" });
+    const d = await r.json().catch(() => ({}));
+    toast(d.ok ? ("Switched VPN -> " + d.vpnLocation + " ✓") : (d.error || "Could not switch VPN."));
     loadTeachStatus();
   };
 }

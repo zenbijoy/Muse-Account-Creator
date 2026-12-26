@@ -711,6 +711,11 @@ const server = http.createServer(async (req, res) => {
           targetEmail = all.find((e) => !done.has(e.toLowerCase())) || "";
         } catch { /* ignore */ }
       }
+      // Release any paused/stale runner OpenVPN tunnel before Teach Mode connects
+      // so two openvpn.exe processes never fight over the single TAP adapter.
+      if (!runner.running) {
+        await runner.disconnectVpn().catch(() => {});
+      }
       teach
         .start({
           signupGmail: String(body.signupGmail || "").trim(),
@@ -721,6 +726,16 @@ const server = http.createServer(async (req, res) => {
         })
         .catch((err) => runner.log("[TEACH:ERROR] " + err.message));
       sendJson(res, 202, { ok: true, started: true, targetEmail });
+      return;
+    }
+
+    if (req.method === "POST" && pathname === "/api/teach/vpn/next") {
+      try {
+        const out = await teach.rotateVpn();
+        sendJson(res, 200, out);
+      } catch (err) {
+        sendJson(res, 400, { ok: false, error: err.message });
+      }
       return;
     }
 

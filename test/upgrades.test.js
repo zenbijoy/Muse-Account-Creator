@@ -1398,6 +1398,16 @@ test("teach mode: redacts sensitive values, skips Redeem modal, and routes OTP s
     "atomicmail"
   );
 
+  // buildTeachVpnOptions passes VPN credentials from .env properly
+  const { buildTeachVpnOptions } = require("../lib/teach");
+  const vpnOpts = buildTeachVpnOptions({
+    ovpnDir: "/tmp/ovpn",
+    env: { SURFSHARK_USER: "u1", SURFSHARK_PASS: "p1", OPENVPN_BIN: "C:\\ovpn.exe" },
+  });
+  assert.equal(vpnOpts.user, "u1");
+  assert.equal(vpnOpts.pass, "p1");
+  assert.equal(vpnOpts.bin, "C:\\ovpn.exe");
+
   // GET /api/teach/status returns cleanly
   const { server } = require("../server");
   await new Promise((r) => server.listen(0, "127.0.0.1", r));
