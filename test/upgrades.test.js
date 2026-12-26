@@ -1232,3 +1232,124 @@ test("26 Dec afternoon regressions: aren't able to create popup, birthday-only s
   assert.equal(profileConfirmClicked, true, "must click Confirm button on Finish creating your account form");
   assert.ok(prof2.dob.year <= 2008);
 });
+
+test("26 Dec screenshots: Confirm your age choice/card, 6-box Redeem a code, and Scratch to reveal button", async () => {
+  const { classifyCreationPage } = require("../lib/url");
+  const { handleAgeVerification, revealScratchCard, tryRedeemInScope } = require("../lib/creator");
+
+  // 1) "Confirm your age" choice screen (muse.ai/access/verification) -> identity_verification
+  const choice = classifyCreationPage({
+    url: "https://muse.ai/access/verification",
+    title: "Muse",
+    text: "Confirm your age Choose a secure way to confirm your age. Upload ID photos Use a credit card",
+  });
+  assert.equal(choice.state, "identity_verification");
+
+  // 2) handleAgeVerification clicks "Use a credit card", fills fallback 4-input card form, clicks Confirm
+  let useCardClicked = false;
+  let confirmAgeClicked = false;
+  const filledVals = [];
+  const fakeAgePage = {
+    frames: () => [fakeAgePage],
+    locator: (sel) => {
+      if (/button|role=button|\[role/.test(sel)) {
+        return {
+          count: async () => 2,
+          nth: (i) => ({
+            isVisible: async () => true,
+            innerText: async () => (i === 0 ? "Use a credit card" : "Confirm"),
+            getAttribute: async () => "",
+            click: async () => { if (i === 0) useCardClicked = true; else confirmAgeClicked = true; },
+          }),
+        };
+      }
+      if (/input:not/.test(sel)) {
+        return {
+          count: async () => 4,
+          nth: (i) => ({
+            isVisible: async () => true,
+            fill: async (v) => { filledVals[i] = v; },
+          }),
+        };
+      }
+      return { first: () => ({ isVisible: async () => false }) };
+    },
+    evaluate: async () => ({ url: "https://muse.ai/access/disclosure", title: "Muse", text: "Get started with Muse Continue" }),
+    url: () => "https://muse.ai/access/disclosure",
+  };
+  const nextAfterAge = await handleAgeVerification({
+    page: fakeAgePage,
+    cardInfo: { number: "4111111111111111", expiry: "10/30", cvc: "123", zip: "10001" },
+  });
+  assert.equal(useCardClicked, true, "must click Use a credit card first");
+  assert.equal(confirmAgeClicked, true, "must click Confirm after filling card");
+  assert.deepEqual(filledVals, ["4111111111111111", "10/30", "123", "10001"]);
+  assert.equal(nextAfterAge.state, "disclosure");
+
+  // 3) revealScratchCard clicks plain "Scratch to reveal" button
+  let scratchedBtn = false;
+  const fakeScratchPage = {
+    locator: () => ({
+      count: async () => 1,
+      nth: () => ({
+        isVisible: async () => true,
+        innerText: async () => "Scratch to reveal",
+        getAttribute: async () => "",
+        click: async () => { scratchedBtn = true; },
+      }),
+    }),
+  };
+  const didScratch = await revealScratchCard(fakeScratchPage);
+  assert.equal(didScratch, true);
+  assert.equal(scratchedBtn, true);
+
+  // 4) tryRedeemInScope fills 6 separate single-character boxes ("Redeem a code") and clicks Confirm
+  const boxChars = [];
+  let redeemConfirmClicked = false;
+  let evalCalls = 0;
+  const fakeRedeemPage = {
+    locator: (sel) => {
+      if (sel === '[role="dialog"], [aria-modal="true"]') {
+        return { last: () => ({ count: async () => 0 }) };
+      }
+      if (/placeholder\*="code"/i.test(sel)) {
+        return { first: () => ({ isVisible: async () => false }) };
+      }
+      if (/maxlength="1"/.test(sel)) {
+        return {
+          count: async () => 6,
+          nth: (i) => ({
+            isVisible: async () => true,
+            fill: async (ch) => { boxChars[i] = ch; },
+          }),
+        };
+      }
+      return {
+        count: async () => 1,
+        nth: () => ({
+          isVisible: async () => true,
+          innerText: async () => "Confirm",
+          getAttribute: async () => "",
+          click: async () => { redeemConfirmClicked = true; },
+        }),
+      };
+    },
+    evaluate: async () => {
+      evalCalls++;
+      return evalCalls === 1
+        ? "Redeem a code Redeem a friend's code within 48 hours Confirm"
+        : "Additional tokens 1B tokens left";
+    },
+  };
+  const redeemRes = await tryRedeemInScope({
+    page: fakeRedeemPage,
+    currentCode: "TEST99",
+    triedCodes: new Set(),
+    log: () => {},
+  });
+  assert.equal(redeemRes.inputFound, true);
+  assert.equal(redeemRes.buttonFound, true);
+  assert.equal(redeemRes.redeemCodeUsed, "TEST99");
+  assert.deepEqual(boxChars, ["T", "E", "S", "T", "9", "9"]);
+  assert.equal(redeemConfirmClicked, true);
+});
