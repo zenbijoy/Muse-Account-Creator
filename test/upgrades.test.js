@@ -1083,3 +1083,79 @@ test("POST /api/reset scope start_fresh clears setup cleanly and blocks while ru
     if (saved.cid === undefined) delete process.env.GOOGLE_OAUTH_CLIENT_ID; else process.env.GOOGLE_OAUTH_CLIENT_ID = saved.cid;
   }
 });
+
+test("26 Dec afternoon regressions: aren't able to create popup, birthday-only screen, and decision switch", async () => {
+  const { classifyCreationPage } = require("../lib/url");
+  const { classifyMetaError, decideNextAction } = require("../lib/decision");
+  const { RE_CANT_CREATE, checkCantCreatePopup, fillBirthdayForm } = require("../lib/creator");
+
+  // 1) New Meta refusal wording matches RE_CANT_CREATE + checkCantCreatePopup throws CANT_CREATE
+  const refusalText = "Something went wrong You aren’t able to create an account based on the information you provided. OK";
+  assert.equal(RE_CANT_CREATE.test(refusalText), true);
+  let okClicked = false;
+  const fakeRefusalPage = {
+    locator: () => ({
+      count: async () => 1,
+      nth: () => ({
+        isVisible: async () => true,
+        innerText: async () => "OK",
+        getAttribute: async () => "",
+        click: async () => { okClicked = true; },
+      }),
+    }),
+  };
+  await assert.rejects(
+    () => checkCantCreatePopup(fakeRefusalPage, null, { text: refusalText }),
+    (err) => err && err.code === "CANT_CREATE"
+  );
+  assert.equal(okClicked, true, "OK button should be clicked on refusal popup");
+
+  // 2) decision engine classifies new wording as cant_create & switches Gmail + 20m cooldown
+  assert.equal(classifyMetaError(refusalText), "cant_create");
+  const plan = decideNextAction({
+    row: { status: "failed", error: refusalText },
+    hasHealthyAltGmail: true,
+    switchRetries: 0,
+    maxSwitches: 2,
+  });
+  assert.equal(plan.action, "COOLDOWN_AND_SWITCH");
+  assert.equal(plan.kind, "cant_create");
+  assert.equal(plan.cooldownMs, 20 * 60 * 1000);
+
+  // 3) url.classifyCreationPage detects birthday-only form
+  const bdayState = classifyCreationPage({
+    url: "https://muse.ai/",
+    title: "Muse — Your Personal AI Agent from Meta",
+    text: "What’s your birthday? This information won’t be public. Birthday Month December Day 26 Year 2026 Confirm",
+  });
+  assert.equal(bdayState.state, "birthday");
+
+  // 4) fillBirthdayForm selects 18+ values into the 3 unlabelled <select> controls & clicks Confirm
+  const picked = [];
+  let confirmClicked = false;
+  const fakeBdayPage = {
+    locator: (sel) => {
+      if (sel === "select") {
+        return {
+          count: async () => 3,
+          nth: (idx) => ({
+            getAttribute: async () => "",
+            selectOption: async (v) => { picked[idx] = v; },
+          }),
+        };
+      }
+      return {
+        count: async () => 1,
+        nth: () => ({
+          innerText: async () => "Confirm",
+          getAttribute: async () => "",
+          click: async () => { confirmClicked = true; },
+        }),
+      };
+    },
+  };
+  const prof = await fillBirthdayForm({ page: fakeBdayPage, rng: () => 0.5, nowMs: Date.parse("2026-12-26T00:00:00Z") });
+  assert.ok(prof.dob.year <= 2008, "selected birth year must be 18+");
+  assert.equal(picked[2], String(prof.dob.year));
+  assert.equal(confirmClicked, true);
+});
