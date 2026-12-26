@@ -1158,4 +1158,77 @@ test("26 Dec afternoon regressions: aren't able to create popup, birthday-only s
   assert.ok(prof.dob.year <= 2008, "selected birth year must be 18+");
   assert.equal(picked[2], String(prof.dob.year));
   assert.equal(confirmClicked, true);
+
+  // 5) fillProfileForm clicks "Confirm" (Finish creating your account UI) and
+  // falls back to custom Year trigger button when hidden <select> leaves button at current year
+  const { fillProfileForm } = require("../lib/creator");
+  const curYear = String(new Date().getFullYear());
+  let customYearClicked = false;
+  let customYearPicked = "";
+  let profileConfirmClicked = false;
+  const filledNames = [];
+  const fakeFinishPage = {
+    locator: (sel) => {
+      if (/first/i.test(sel)) {
+        return {
+          first: () => ({
+            count: async () => 1,
+            fill: async (v) => { filledNames.push(v); },
+            locator: () => ({ count: async () => 0 }),
+            press: async () => {},
+          }),
+        };
+      }
+      if (/last/i.test(sel)) {
+        return {
+          first: () => ({
+            count: async () => 1,
+            fill: async (v) => { filledNames.push(v); },
+          }),
+        };
+      }
+      if (sel === "select") {
+        return {
+          count: async () => 3,
+          nth: () => ({ getAttribute: async () => "", selectOption: async () => {} }),
+        };
+      }
+      if (sel === "button, [role=combobox]") {
+        return {
+          count: async () => 1,
+          nth: () => ({
+            isVisible: async () => true,
+            getAttribute: async () => "",
+            innerText: async () => "Year " + curYear,
+            click: async () => { customYearClicked = true; },
+          }),
+        };
+      }
+      if (/role="option"/.test(sel)) {
+        return {
+          count: async () => 1,
+          nth: () => ({
+            isVisible: async () => true,
+            innerText: async () => "2000",
+            getAttribute: async () => "2000",
+            scrollIntoViewIfNeeded: async () => {},
+            click: async () => { customYearPicked = "2000"; },
+          }),
+        };
+      }
+      return {
+        count: async () => 1,
+        nth: () => ({
+          innerText: async () => "Confirm",
+          getAttribute: async () => "",
+          click: async () => { profileConfirmClicked = true; },
+        }),
+      };
+    },
+  };
+  const prof2 = await fillProfileForm({ page: fakeFinishPage, rng: () => 0.25, nowMs: Date.parse("2026-12-26T00:00:00Z") });
+  assert.equal(filledNames.length, 2);
+  assert.equal(customYearClicked, true, "must fall back to visible Year button if text stays on current year");
+  assert.equal(profileConfirmClicked, true, "must click Confirm button on Finish creating your account form");
+  assert.ok(prof2.dob.year <= 2008);
 });
