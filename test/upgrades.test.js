@@ -1352,4 +1352,17 @@ test("26 Dec screenshots: Confirm your age choice/card, 6-box Redeem a code, and
   assert.equal(redeemRes.redeemCodeUsed, "TEST99");
   assert.deepEqual(boxChars, ["T", "E", "S", "T", "9", "9"]);
   assert.equal(redeemConfirmClicked, true);
+
+  // 5) "Congratulations! Your code redemption was successful. You both got 1 billion Muse tokens."
+  assert.equal(
+    isInviteRedeemConfirmed(
+      "Congratulations! Your code redemption was successful. You both got 1 billion Muse tokens.",
+      "Redeem a code You'll both get 1 billion Muse tokens."
+    ),
+    true
+  );
+  // 6) "Add email" slow down / 177066345680802 warning is caught cleanly
+  assert.ok(
+    detectAddEmailBlockReason("You may want to slow down or stop to avoid a restriction on your account. https://www.facebook.com/help/177066345680802")
+  );
 });
