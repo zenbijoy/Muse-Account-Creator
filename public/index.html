@@ -479,8 +479,9 @@
               <h2 class="panel-title">Beginner Step-by-Step Setup Wizard</h2>
               <p class="panel-sub" id="wiz-subtitle">Follow steps 1 to 6 in order — each card turns green when finished!</p>
             </div>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
               <button type="button" class="btn sm" id="wiz-toggle-btn" style="display:none;">Show Setup Cards</button>
+              <button type="button" class="btn sm danger" id="start-fresh-btn" title="Reset setup and redo all steps from Step 1">↺ Start From Beginning</button>
               <span class="pill" id="ready-pill">Checking…</span>
             </div>
           </div>
@@ -1038,6 +1039,7 @@
             <button class="btn" id="rst-inv-exhausted">Clear Exhausted Invites</button>
             <button class="btn danger" id="rst-inv-all">Reset Invite Pool</button>
             <button class="btn danger" id="rst-stats-all">Full Reset ALL Results</button>
+            <button class="btn danger" id="rst-start-fresh">↺ Start From Beginning (All Steps)</button>
           </div>
           <div class="muted" id="rst-msg" style="margin-top:10px;"></div>
         </div>
@@ -1143,6 +1145,40 @@
     <div class="wiz-tip" style="margin-top:14px;margin-bottom:0;display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
       <div><b>💡 Quick Fixes:</b> <code>access_denied</code> → add that Gmail under Google Cloud <b>Test Users</b>. <code>slow down</code> → let that Gmail rest 1h+. <code>Confirm that you're human</code> → handle manually in a browser.</div>
       <button type="button" class="btn sm primary" id="help-start-flow">Start Guided Setup →</button>
+    </div>
+  </div>
+</div>
+
+<!-- Start From Beginning Confirmation Modal -->
+<div class="modal-bg" id="fresh-modal">
+  <div class="modal" style="max-width:540px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;">
+      <h2>↺ Start From Beginning?</h2>
+      <button type="button" class="btn sm" id="fresh-cancel">Cancel</button>
+    </div>
+    <p class="muted" style="margin:0 0 12px;">This resets your setup back to <b>Step 1</b> and re-opens the First-Time Setup Guide so you can redo every step cleanly.</p>
+    <div style="padding:11px 13px;border-radius:12px;background:#fef2f2;border:1px solid #fecaca;font-size:12.5px;color:#991b1b;margin-bottom:12px;">
+      <b>Always reset:</b>
+      <ul style="margin:6px 0 0 18px;padding:0;line-height:1.55;">
+        <li>All connected Gmail accounts, OAuth tokens &amp; <code>CREATOR_GMAIL</code></li>
+        <li>Saved local verification card (<code>config/card-info.json</code>)</li>
+        <li>Gmail cooldowns, OTP cache, VPN cache &amp; live log</li>
+        <li>All Setup Wizard &amp; inline guide cards (re-shown immediately)</li>
+      </ul>
+    </div>
+    <div style="font-size:12px;font-weight:800;color:var(--text);margin-bottom:6px;">Optional — also reset:</div>
+    <div style="display:flex;flex-direction:column;gap:7px;font-size:12.5px;color:var(--text-2);margin-bottom:12px;">
+      <label style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--text);"><input type="checkbox" id="fresh-oauth-keys" style="accent-color:#dc2626;"> Clear Google OAuth Client ID &amp; Secret (re-upload JSON)</label>
+      <label style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--text);"><input type="checkbox" id="fresh-vpn-creds" style="accent-color:#dc2626;"> Clear VPN username &amp; password</label>
+      <label style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--text);"><input type="checkbox" id="fresh-ovpn" style="accent-color:#dc2626;"> Delete uploaded <code>.ovpn</code> files</label>
+      <label style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--text);"><input type="checkbox" id="fresh-emails" style="accent-color:#dc2626;"> Empty <code>email.txt</code> target email list</label>
+      <label style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--text);"><input type="checkbox" id="fresh-invites" style="accent-color:#dc2626;"> Reset entire Invite Pool</label>
+      <label style="margin:0;display:flex;align-items:center;gap:8px;cursor:pointer;font-weight:600;color:var(--error);"><input type="checkbox" id="fresh-results" style="accent-color:#dc2626;"> Delete ALL created account results (cannot be undone)</label>
+    </div>
+    <div class="err" id="fresh-err"></div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:8px;">
+      <button type="button" class="btn" id="fresh-cancel-2">Cancel</button>
+      <button type="button" class="btn danger" id="fresh-confirm" style="background:#dc2626;border-color:#dc2626;color:#fff;">Yes, Start From Beginning</button>
     </div>
   </div>
 </div>
@@ -2102,6 +2138,88 @@ if ($("rst-log")) $("rst-log").onclick = () => doReset("log", "Cleared live log"
 if ($("rst-inv-exhausted")) $("rst-inv-exhausted").onclick = () => doReset("invites_exhausted", "Cleared exhausted invite codes");
 if ($("rst-inv-all")) $("rst-inv-all").onclick = () => doReset("invites_all", "Reset ENTIRE invite pool", true);
 if ($("rst-stats-all")) $("rst-stats-all").onclick = () => doReset("stats_all", "FULL RESET all results & created rows", true);
+
+// Start From Beginning modal
+function openFreshModal() {
+  if ($("fresh-err")) $("fresh-err").textContent = "";
+  if ($("fresh-modal")) $("fresh-modal").classList.add("show");
+}
+function closeFreshModal() {
+  if ($("fresh-modal")) $("fresh-modal").classList.remove("show");
+}
+if ($("start-fresh-btn")) $("start-fresh-btn").onclick = openFreshModal;
+if ($("rst-start-fresh")) $("rst-start-fresh").onclick = openFreshModal;
+if ($("fresh-cancel")) $("fresh-cancel").onclick = closeFreshModal;
+if ($("fresh-cancel-2")) $("fresh-cancel-2").onclick = closeFreshModal;
+if ($("fresh-modal")) $("fresh-modal").onclick = (e) => { if (e.target === $("fresh-modal")) closeFreshModal(); };
+if ($("fresh-confirm")) {
+  $("fresh-confirm").onclick = async () => {
+    const btn = $("fresh-confirm");
+    const errEl = $("fresh-err");
+    if (errEl) errEl.textContent = "";
+    const payload = {
+      scope: "start_fresh",
+      clearOAuthKeys: Boolean($("fresh-oauth-keys") && $("fresh-oauth-keys").checked),
+      clearVpnCreds: Boolean($("fresh-vpn-creds") && $("fresh-vpn-creds").checked),
+      clearOvpn: Boolean($("fresh-ovpn") && $("fresh-ovpn").checked),
+      clearEmails: Boolean($("fresh-emails") && $("fresh-emails").checked),
+      clearInvites: Boolean($("fresh-invites") && $("fresh-invites").checked),
+      clearResults: Boolean($("fresh-results") && $("fresh-results").checked),
+    };
+    btn.disabled = true;
+    btn.textContent = "Resetting…";
+    try {
+      const r = await fetch("/api/reset", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok) {
+        if (errEl) errEl.textContent = d.error || "Could not reset setup.";
+        return;
+      }
+      try { localStorage.removeItem("muse_setup_guide_seen_v1"); } catch {}
+      window._forceShowWizard = false;
+      lastLog = [];
+      renderLogs();
+      ["w-creator-gmail", "c-num", "c-exp", "c-cvc", "c-zip", "c-name"].forEach((id) => {
+        if ($(id)) $(id).value = "";
+      });
+      if ($("c-msg")) $("c-msg").textContent = "";
+      if (payload.clearVpnCreds) {
+        ["w-vpn-user", "w-vpn-pass"].forEach((id) => { if ($(id)) $(id).value = ""; });
+      }
+      if (payload.clearEmails && $("emails-text")) $("emails-text").value = "";
+      if (payload.clearInvites && $("w-inv-code")) $("w-inv-code").value = "";
+      ["wiz-grid", "guide-emails", "guide-vpn", "guide-oauth"].forEach((id) => {
+        if ($(id)) $(id).style.display = "";
+      });
+      ["fresh-oauth-keys", "fresh-vpn-creds", "fresh-ovpn", "fresh-emails", "fresh-invites", "fresh-results"].forEach((id) => {
+        if ($(id)) $(id).checked = false;
+      });
+      closeFreshModal();
+      switchTab("overview");
+      await Promise.all([
+        fetchStatus(),
+        loadReadiness(),
+        loadGmailPool(),
+        loadInvitePool(),
+        loadEmails(true),
+        loadOvpn(),
+        loadEnv(),
+      ]);
+      if ($("rst-msg")) $("rst-msg").textContent = "Reset complete — back at Step 1!";
+      toast("Reset complete — start fresh from Step 1!");
+      if ($("help-modal")) $("help-modal").classList.add("show");
+    } catch (e) {
+      if (errEl) errEl.textContent = e.message || "Network error during reset.";
+    } finally {
+      btn.disabled = false;
+      btn.textContent = "Yes, Start From Beginning";
+    }
+  };
+}
 
 // Results filters, sorting, add existing & bulk actions
 $("results-search").oninput = renderResults;

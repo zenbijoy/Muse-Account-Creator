@@ -964,3 +964,122 @@ test("26 Dec morning regressions: live Chat UI alive detection, Muse Network pro
   const cmd = buildOpenVpnCommand({ bin: "openvpn", ovpnFile: "us.ovpn", credsFile: "c.txt" });
   assert.ok(cmd.args.includes("--mute-replay-warnings"), "OpenVPN must mute UDP replay warning spam");
 });
+
+test("POST /api/reset scope start_fresh clears setup cleanly and blocks while running", async () => {
+  const pool = require("../lib/gmailpool");
+  const cardStore = require("../lib/cardstore");
+  const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "muse-fresh-"));
+  const emailFile = path.join(tmpDir, "email.txt");
+  const envFile = path.join(tmpDir, ".env");
+  const ovpnDir = path.join(tmpDir, "ovpn");
+  const configDir = path.join(tmpDir, "config");
+  fs.mkdirSync(ovpnDir, { recursive: true });
+  fs.mkdirSync(configDir, { recursive: true });
+  fs.writeFileSync(path.join(configDir, "gmail-creator-token.json"), JSON.stringify({ refresh_token: "fake" }));
+  fs.writeFileSync(path.join(ovpnDir, "us-test.ovpn"), "client\n");
+  fs.writeFileSync(emailFile, "a@atomicmail.io\n");
+  fs.writeFileSync(envFile, "CREATOR_GMAIL=test@gmail.com\nGOOGLE_OAUTH_CLIENT_ID=cid123\nKEEP_ME=yes\n");
+
+  const saved = {
+    pool: process.env.CREATOR_GMAIL_POOL_FILE,
+    card: process.env.CREATOR_CARD_FILE,
+    results: process.env.CREATOR_RESULTS_FILE,
+    invite: process.env.CREATOR_INVITE_POOL_FILE,
+    emails: process.env.CREATOR_EMAIL_LIST_FILE,
+    ovpn: process.env.OVPN_DIR,
+    env: process.env.CREATOR_ENV_FILE,
+    gmail: process.env.CREATOR_GMAIL,
+    cid: process.env.GOOGLE_OAUTH_CLIENT_ID,
+  };
+  process.env.CREATOR_GMAIL_POOL_FILE = path.join(tmpDir, "gmail-pool.json");
+  process.env.CREATOR_CARD_FILE = path.join(tmpDir, "card-info.json");
+  process.env.CREATOR_RESULTS_FILE = path.join(tmpDir, "results.json");
+  process.env.CREATOR_INVITE_POOL_FILE = path.join(tmpDir, "invite-pool.json");
+  process.env.CREATOR_EMAIL_LIST_FILE = emailFile;
+  process.env.OVPN_DIR = ovpnDir;
+  process.env.CREATOR_ENV_FILE = envFile;
+  process.env.GMAIL_CONFIG_DIR = configDir;
+  process.env.CREATOR_GMAIL = "test@gmail.com";
+  process.env.GOOGLE_OAUTH_CLIENT_ID = "cid123";
+
+  const { server, runner } = require("../server");
+  const origRunning = runner.running;
+  const origCard = runner.cardInfo;
+  const origLogs = runner.logLines;
+  const origConfigDir = process.env.GMAIL_CONFIG_DIR;
+
+  pool.addAccount({ email: "test@gmail.com" });
+  runner.cardInfo = cardStore.saveCardInfo({ number: "4111111111111111", expiry: "08/29", cvc: "123", name: "Test", zip: "10001" });
+  runner.logLines = [{ t: new Date().toISOString(), msg: "old log" }];
+
+  await new Promise((r) => server.listen(0, "127.0.0.1", r));
+  const base = `http://127.0.0.1:${server.address().port}`;
+  try {
+    // 1) Refuses with 409 while a batch is running
+    runner.running = true;
+    const busyRes = await fetch(`${base}/api/reset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "start_fresh" }),
+    });
+    assert.equal(busyRes.status, 409);
+
+    // 2) Resets pool, card, CREATOR_GMAIL, logs, while keeping optional files untouched
+    runner.running = false;
+    const okRes = await fetch(`${base}/api/reset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "start_fresh" }),
+    });
+    assert.equal(okRes.status, 200);
+    const body = await okRes.json();
+    assert.equal(body.ok, true);
+    assert.equal(pool.getSummary().total, 0);
+    assert.equal(fs.existsSync(path.join(configDir, "gmail-creator-token.json")), false, "creator token deleted inside isolated configDir");
+    assert.equal(cardStore.loadCardInfo(), null);
+    assert.equal(runner.cardInfo, null);
+    assert.equal(runner.logLines.length, 0);
+    assert.equal(process.env.CREATOR_GMAIL, "");
+    assert.equal(process.env.GOOGLE_OAUTH_CLIENT_ID, "cid123", "optional OAuth keys preserved by default");
+    assert.equal(fs.readFileSync(emailFile, "utf8"), "a@atomicmail.io\n", "optional email.txt preserved by default");
+    assert.ok(fs.existsSync(path.join(ovpnDir, "us-test.ovpn")), "optional .ovpn preserved by default");
+
+    const envAfter = fs.readFileSync(envFile, "utf8");
+    assert.ok(!envAfter.includes("CREATOR_GMAIL="), "CREATOR_GMAIL removed from .env");
+    assert.ok(envAfter.includes("KEEP_ME=yes"), "unrelated .env keys preserved");
+
+    // 3) With optional flags enabled, clears OAuth keys, .ovpn, and email.txt
+    const fullRes = await fetch(`${base}/api/reset`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "start_fresh",
+        clearOAuthKeys: true,
+        clearOvpn: true,
+        clearEmails: true,
+      }),
+    });
+    assert.equal(fullRes.status, 200);
+    const fullBody = await fullRes.json();
+    assert.equal(fullBody.ovpnDeleted, 1);
+    assert.equal(fullBody.emailsCleared, true);
+    assert.equal(process.env.GOOGLE_OAUTH_CLIENT_ID, "");
+    assert.equal(fs.readFileSync(emailFile, "utf8"), "");
+    assert.equal(fs.existsSync(path.join(ovpnDir, "us-test.ovpn")), false);
+  } finally {
+    runner.running = origRunning;
+    runner.cardInfo = origCard;
+    runner.logLines = origLogs;
+    await new Promise((r) => server.close(r));
+    if (origConfigDir === undefined) delete process.env.GMAIL_CONFIG_DIR; else process.env.GMAIL_CONFIG_DIR = origConfigDir;
+    if (saved.pool === undefined) delete process.env.CREATOR_GMAIL_POOL_FILE; else process.env.CREATOR_GMAIL_POOL_FILE = saved.pool;
+    if (saved.card === undefined) delete process.env.CREATOR_CARD_FILE; else process.env.CREATOR_CARD_FILE = saved.card;
+    if (saved.results === undefined) delete process.env.CREATOR_RESULTS_FILE; else process.env.CREATOR_RESULTS_FILE = saved.results;
+    if (saved.invite === undefined) delete process.env.CREATOR_INVITE_POOL_FILE; else process.env.CREATOR_INVITE_POOL_FILE = saved.invite;
+    if (saved.emails === undefined) delete process.env.CREATOR_EMAIL_LIST_FILE; else process.env.CREATOR_EMAIL_LIST_FILE = saved.emails;
+    if (saved.ovpn === undefined) delete process.env.OVPN_DIR; else process.env.OVPN_DIR = saved.ovpn;
+    if (saved.env === undefined) delete process.env.CREATOR_ENV_FILE; else process.env.CREATOR_ENV_FILE = saved.env;
+    if (saved.gmail === undefined) delete process.env.CREATOR_GMAIL; else process.env.CREATOR_GMAIL = saved.gmail;
+    if (saved.cid === undefined) delete process.env.GOOGLE_OAUTH_CLIENT_ID; else process.env.GOOGLE_OAUTH_CLIENT_ID = saved.cid;
+  }
+});

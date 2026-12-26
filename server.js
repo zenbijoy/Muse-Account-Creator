@@ -68,6 +68,35 @@ function redirectUri(req) {
   return `http://${req.headers.host}${GMAIL_CALLBACK_PATH}`;
 }
 
+function isRunningInTest() {
+  if (process.env.NODE_TEST_CONTEXT) return true;
+  return Array.isArray(process.argv) && process.argv.some((a) => /\.test\.js$/i.test(String(a)));
+}
+
+function clearEnvKeys(keys) {
+  const list = Array.isArray(keys) ? keys.filter((k) => /^[A-Z0-9_]+$/.test(String(k || ""))) : [];
+  for (const k of list) {
+    process.env[k] = "";
+  }
+  const envFile = process.env.CREATOR_ENV_FILE;
+  if (!envFile && isRunningInTest()) return;
+  const envPath = envFile || path.join(__dirname, ".env");
+  if (!fs.existsSync(envPath)) return;
+  try {
+    const keySet = new Set(list);
+    const lines = fs.readFileSync(envPath, "utf8").split(/\r?\n/);
+    const filtered = lines.filter((line) => {
+      const m = line.match(/^\s*([A-Z0-9_]+)\s*=/);
+      return !(m && keySet.has(m[1]));
+    });
+    fs.writeFileSync(
+      envPath,
+      filtered.filter((l, i, a) => i < a.length - 1 || l !== "").join("\n") + (filtered.length ? "\n" : ""),
+      "utf8"
+    );
+  } catch { /* ignore */ }
+}
+
 function minConnectedGmails() {
   const raw = process.env.MIN_CONNECTED_GMAILS;
   if (raw === undefined || raw === "") return 3;
@@ -1051,6 +1080,69 @@ const server = http.createServer(async (req, res) => {
       const body = await readJson(req);
       const scope = String(body.scope || "");
       const out = {};
+      if (scope === "start_fresh") {
+        if (runner.running) {
+          sendJson(res, 409, { error: "Stop the running batch before starting from the beginning." });
+          return;
+        }
+        const clearOAuthKeys = body.clearOAuthKeys === true;
+        const clearVpnCreds = body.clearVpnCreds === true;
+        const clearOvpn = body.clearOvpn === true;
+        const clearEmails = body.clearEmails === true;
+        const clearInvites = body.clearInvites === true;
+        const clearResults = body.clearResults === true;
+
+        gmailPoolLib.clearPool();
+        gmailLib.disconnect("creator", "gmail-creator-token.json");
+        gmailLib.disconnect("otp");
+        runner._currentCreatorAccount = null;
+
+        const envKeysToClear = ["CREATOR_GMAIL"];
+        if (clearOAuthKeys) envKeysToClear.push("GOOGLE_OAUTH_CLIENT_ID", "GOOGLE_OAUTH_CLIENT_SECRET");
+        if (clearVpnCreds) envKeysToClear.push("SURFSHARK_USER", "SURFSHARK_PASS", "OPENVPN_USER", "OPENVPN_PASS");
+        clearEnvKeys(envKeysToClear);
+
+        runner.cardInfo = cardStore.saveCardInfo(null);
+        gmailLib.resetConsumedIds();
+        atomicMailLib.resetSeenCodes();
+        runner.failedLocations.clear();
+        runner.workingLocation = null;
+        runner.logLines = [];
+
+        out.gmailCleared = true;
+        out.cardCleared = true;
+        out.logCleared = true;
+        out.envCleared = envKeysToClear;
+
+        if (clearOvpn) {
+          const ovpnDir = runner.ovpnDir();
+          let deleted = 0;
+          if (fs.existsSync(ovpnDir)) {
+            for (const n of fs.readdirSync(ovpnDir)) {
+              if (n.toLowerCase().endsWith(".ovpn")) {
+                fs.unlinkSync(path.join(ovpnDir, n));
+                deleted++;
+              }
+            }
+          }
+          out.ovpnDeleted = deleted;
+        }
+        if (clearEmails) {
+          const targetEmailFile = process.env.CREATOR_EMAIL_LIST_FILE || emailListLib.EMAIL_LIST_FILE;
+          fs.mkdirSync(path.dirname(targetEmailFile), { recursive: true });
+          fs.writeFileSync(targetEmailFile, "", "utf8");
+          out.emailsCleared = true;
+        }
+        if (clearInvites) {
+          out.invites = invitePoolLib.clearPool({ keepActive: false });
+          runner.initialInviteCode = "";
+        }
+        if (clearResults) {
+          out.results = resultsLib.clearResults({ mode: "all" });
+        }
+        sendJson(res, 200, { ok: true, scope, ...out });
+        return;
+      }
       if (scope === "failed" || scope === "all") {
         out.results = resultsLib.clearResults({ mode: body.includeCreated === true ? "all" : "failed" });
       } else if (scope === "non_created") {
